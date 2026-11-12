@@ -25,6 +25,9 @@ def _safe_next(target: str | None) -> str | None:
     """Only allow redirects to our own site (prevents 'open redirect' phishing links)."""
     if not target:
         return None
+    # Browsers read "/\\host" like "//host"; control characters could split the header.
+    if "\\" in target or any(ord(ch) < 32 for ch in target):
+        return None
     parts = urlsplit(target)
     if parts.scheme or parts.netloc or not target.startswith("/") or target.startswith("//"):
         return None
@@ -109,12 +112,15 @@ def login():
             User.spend_hash_time(form.password.data)
         elif user.check_password(form.password.data):
             if user.is_blocked:
+                current_app.logger.warning("Blocked user %s tried to log in from %s", user.id, request.remote_addr)
                 flash(t("auth.blocked"), "error")
                 return render_template("auth/login.html", form=form), 403
             session.clear()  # fresh session on login (prevents session fixation)
             login_user(user)
             user.last_login_at = utcnow()
             db.session.commit()  # also saves an upgraded password hash
+            if user.is_admin:
+                current_app.logger.warning("Admin login: user %s from %s", user.id, request.remote_addr)
             return redirect(_safe_next(request.args.get("next")) or _home_for(user))
         # Logged with IP for attack detection; logs rotate (see Datenschutzerklärung).
         current_app.logger.warning("Failed login from %s", request.remote_addr)
@@ -161,6 +167,7 @@ def reset_password(token):
         if not user.is_verified:  # the link proved they own the address
             user.is_verified, user.verified_at = True, utcnow()
         db.session.commit()
+        current_app.logger.warning("Password reset for user %s from %s", user.id, request.remote_addr)
         flash(t("auth.reset_ok"), "success")
         return redirect(url_for("auth.login"))
     return render_template("auth/reset.html", form=form)

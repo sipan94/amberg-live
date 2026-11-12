@@ -67,7 +67,8 @@ def _back(default: str):
     if parts.netloc and parts.netloc != request.host:
         return redirect(default)
     path = parts.path + (f"?{parts.query}" if parts.query else "")
-    return redirect(path if path.startswith("/") else default)
+    safe = path.startswith("/") and not path.startswith("//") and "\\" not in path
+    return redirect(path if safe else default)
 
 
 def _owner(item) -> User:

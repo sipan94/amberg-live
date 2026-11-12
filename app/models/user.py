@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 from datetime import datetime
 
 from argon2 import PasswordHasher
@@ -65,6 +67,15 @@ class User(UserMixin, TimestampMixin, db.Model):
             pass
 
     @property
+    def session_stamp(self) -> str:
+        """Changes with the password. Stored in the login session, so a password change or
+        reset logs out every other browser (a stolen session does not survive it)."""
+        return hashlib.sha256(self.password_hash.encode()).hexdigest()[:16]
+
+    def get_id(self) -> str:  # used by Flask-Login as the session value
+        return f"{self.id}.{self.session_stamp}"
+
+    @property
     def is_admin(self) -> bool:
         return self.role == Role.ADMIN
 
@@ -78,4 +89,8 @@ class User(UserMixin, TimestampMixin, db.Model):
 
 @login_manager.user_loader
 def load_user(user_id: str):
-    return db.session.get(User, int(user_id))
+    uid, _, stamp = str(user_id).partition(".")
+    user = db.session.get(User, int(uid)) if uid.isdigit() else None
+    if user is None or not hmac.compare_digest(stamp, user.session_stamp):
+        return None  # unknown user, or the password changed since this session logged in
+    return user

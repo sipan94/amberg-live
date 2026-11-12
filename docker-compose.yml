@@ -6,6 +6,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      APP_ENV: "production"   # wins over .env: never run debug mode in the container
       PROXY_COUNT: "1"
     volumes:
       - amberg_data:/app/instance

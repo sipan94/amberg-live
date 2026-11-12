@@ -62,6 +62,8 @@ def api_login():
         plain, _token = ApiToken.issue(user, device)
         user.last_login_at = utcnow()
         db.session.commit()
+        if user.is_admin:
+            current_app.logger.warning("Admin login (app): user %s from %s", user.id, request.remote_addr)
         return jsonify(token=plain, user=ser.user(user, _own_org(user)))
     current_app.logger.warning("Failed app login from %s", request.remote_addr)
     return error(t("auth.login_failed"), 401)
@@ -125,6 +127,7 @@ def api_change_password():
     g.api_user.set_password(form.password.data)
     ApiToken.revoke_all(g.api_user.id, except_id=g.api_token.id)  # log out other devices
     db.session.commit()
+    current_app.logger.warning("Password changed (app) for user %s from %s", g.api_user.id, request.remote_addr)
     return jsonify(message=t("dashboard.password_changed"))
 
 

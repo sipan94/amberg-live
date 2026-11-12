@@ -1,6 +1,8 @@
 """Custom error pages – HTML for the website, JSON for the app API (/api/...)."""
 from flask import current_app, jsonify, render_template, request
 
+from flask_wtf.csrf import CSRFError
+
 from .extensions import db
 from .i18n import t
 
@@ -14,6 +16,11 @@ def register_error_handlers(app) -> None:
     def bad_request(error):
         if _wants_json():
             return jsonify(error=t("form.check_errors")), 400
+        return error
+
+    @app.errorhandler(CSRFError)
+    def csrf_failed(error):
+        app.logger.warning("CSRF check failed: %s %s from %s", request.method, request.path, request.remote_addr)
         return error
 
     @app.errorhandler(404)
@@ -38,6 +45,8 @@ def register_error_handlers(app) -> None:
 
     @app.errorhandler(429)
     def too_many(_error):
+        # Repeated hits from one address are the typical sign of password guessing or scraping.
+        app.logger.warning("Rate limit hit: %s %s from %s", request.method, request.path, request.remote_addr)
         if _wants_json():
             return jsonify(error=t("errors.429_text")), 429
         return render_template("errors/generic.html", code=429, title=t("errors.429_title"),

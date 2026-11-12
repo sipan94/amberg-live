@@ -1,8 +1,8 @@
 """Business/club dashboard: profile, events, offers, account settings."""
 from functools import wraps
 
-from flask import abort, flash, redirect, render_template, url_for
-from flask_login import current_user, login_required, logout_user
+from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import func, select, update
 
 from ..extensions import db, limiter
@@ -221,6 +221,9 @@ def settings():
             current_user.set_password(form.password.data)
             ApiToken.revoke_all(current_user.id)  # log out all app devices
             db.session.commit()
+            # Other browsers are logged out by the new password; keep this one signed in.
+            login_user(db.session.get(User, current_user.id))
+            current_app.logger.warning("Password changed for user %s from %s", current_user.id, request.remote_addr)
             flash(t("dashboard.password_changed"), "success")
             return redirect(url_for("dashboard.settings"))
     return render_template("dashboard/settings.html", form=form)

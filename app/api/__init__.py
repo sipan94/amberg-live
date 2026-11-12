@@ -87,7 +87,12 @@ def bind(form_class, obj=None, **kwargs):
     """Fill a website form (same validation, same German messages) from JSON or multipart data."""
     if request.is_json:
         data = request.get_json(silent=True) or {}
-        formdata = MultiDict({k: ("" if v is None else v) for k, v in data.items() if not isinstance(v, (list, dict))})
+        if not isinstance(data, dict):
+            data = {}
+        # Numbers become text (as in a browser form): text validators would crash on an int.
+        formdata = MultiDict({
+            k: "" if v is None else str(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+            for k, v in data.items() if not isinstance(v, (list, dict))})
     else:
         formdata = CombinedMultiDict([request.files, request.form])
     return form_class(formdata=formdata, obj=obj, meta={"csrf": False}, **kwargs)

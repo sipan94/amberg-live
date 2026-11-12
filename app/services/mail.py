@@ -23,6 +23,10 @@ def send_mail(to: str, subject: str, template: str, **context) -> bool:
     if current_app.testing:
         outbox.append(msg)
         return True
+    if not cfg["MAIL_HOST"] and not current_app.debug:
+        # Production without a mail server: never write links (password reset!) to the log.
+        current_app.logger.error("E-mail to %s NOT sent: MAIL_HOST is empty (%s)", to, template)
+        return False
     if not cfg["MAIL_HOST"]:
         current_app.logger.info("E-mail NOT sent (MAIL_HOST empty)\nTo: %s\nSubject: %s\n\n%s",
                                 to, msg["Subject"], body)

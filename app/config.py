@@ -105,6 +105,8 @@ class TestingConfig(Config):
 
 class ProductionConfig(Config):
     ENV_NAME = "production"
+    # "__Host-": browsers only accept this cookie over https and never from a subdomain.
+    SESSION_COOKIE_NAME = "__Host-al_session"
     SESSION_COOKIE_SECURE = True
     PREFERRED_URL_SCHEME = "https"
     # Static URLs carry a content hash (?v=…), so browsers may keep them for a year.
@@ -116,6 +118,14 @@ class ProductionConfig(Config):
         key = app.config.get("SECRET_KEY", "")
         if not key or key.startswith("dev-") or len(key) < 32:
             raise RuntimeError("Set a strong SECRET_KEY (32+ chars) in .env for production.")
+        # Links in e-mails (password reset!) are built from the Host header. Without a fixed
+        # list of host names, an attacker could make those links point to their own server.
+        if not app.config.get("TRUSTED_HOSTS"):
+            raise RuntimeError("Set ALLOWED_HOSTS in .env for production, e.g. amberg-live.de,www.amberg-live.de")
+        if not app.config.get("SITE_URL", "").startswith("https://"):
+            raise RuntimeError("SITE_URL must start with https:// in production.")
+        if app.config.get("MAIL_HOST") and not app.config.get("MAIL_USE_TLS") and app.config.get("MAIL_PORT") != 465:
+            raise RuntimeError("Mail would be sent unencrypted: set MAIL_USE_TLS=true (or MAIL_PORT=465).")
 
 
 _CONFIGS = {
