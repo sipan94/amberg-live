@@ -71,7 +71,8 @@
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#e3a92b"
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
