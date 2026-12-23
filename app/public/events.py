@@ -11,11 +11,12 @@ from sqlalchemy import select
 from ..extensions import db
 from ..models import Category, Event
 from ..services.events import (EventFilter, day_start, find_occurrences, first_per_event,
-                               last_occurrence_end, upcoming_dates)
+                               group_by_day, last_occurrence_end, upcoming_dates)
 from ..services.ics import event_to_ics
 from ..services.pagination import ListPagination
 from ..services.stats import track
 from ..templating import format_when
+from ..utils.color import vivid
 from ..utils.timeutils import now_local
 from . import bp
 from .helpers import count_view, get_visible_or_404, parse_event_filter
@@ -36,7 +37,10 @@ def events():
 
     # Paid placement: up to 3 highlighted events on top of the first page.
     tips = first_per_event([o for o in occurrences if o.is_highlight])[:3] if page.page == 1 else []
-    days = [(day, list(items)) for day, items in groupby(page.items, key=lambda o: o.start.date())]
+    # None = started earlier and still running: one block instead of a heading in the past.
+    today = now.date()
+    days = [(day, list(items)) for day, items in
+            groupby(page.items, key=lambda o: o.start.date() if o.start.date() >= today else None)]
     track("page:events")
 
     return render_template("public/events_list.html", page=page, days=days, tips=tips,
@@ -61,14 +65,7 @@ def events_calendar():
     f = EventFilter(start=max(day_start(grid_start), now.replace(hour=0, minute=0, second=0)),
                     end=day_start(grid_end + timedelta(days=1)),
                     category=f_state["category"], price=f_state["price"], q=f_state["q"] or None)
-    by_day: dict[date, list] = {}
-    for occ in find_occurrences(f) if f.start < f.end else []:
-        # Multi-day events (e.g. Christkindlmarkt) appear on every day they run.
-        last_day = (occ.end - timedelta(seconds=1)).date() if occ.end and occ.end > occ.start else occ.start.date()
-        day = max(occ.start.date(), grid_start)
-        while day <= min(last_day, grid_end):
-            by_day.setdefault(day, []).append(occ)
-            day += timedelta(days=1)
+    by_day = group_by_day(find_occurrences(f), grid_start, grid_end) if f.start < f.end else {}
 
     weeks = []
     day = grid_start
@@ -99,7 +96,7 @@ def events_map():
             "url": url_for("public.event_detail", slug=ev.slug),
             "when": format_when(occ.start, occ.end),
             "place": ev.location_name or "",
-            "color": ev.category.color if ev.category else "#64748b",
+            "color": vivid(ev.category.color if ev.category else None),
         })
     return render_template("public/events_map.html", markers_json=json.dumps(markers),
                            count=len(markers), missing=missing, state=state,

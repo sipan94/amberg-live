@@ -7,7 +7,7 @@ import { AppText, Card, ErrorState, Loading } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { api } from "@/lib/api";
 import type { LogEntry, Paged } from "@/lib/types";
-import { space } from "@/theme";
+import { font, space } from "@/theme";
 
 const when = (iso: string) => new Date(iso.endsWith("Z") ? iso : `${iso}Z`)
   .toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -35,7 +35,7 @@ export default function LogScreen() {
         renderItem={({ item: e }) => (
           <Card style={{ padding: space.md, gap: 2 }}>
             <AppText variant="label" muted>{when(e.at)} · {e.admin}</AppText>
-            <AppText><AppText style={{ fontFamily: "SchibstedGrotesk_600SemiBold" }}>{e.action}</AppText> · {e.type}</AppText>
+            <AppText><AppText style={{ fontWeight: font.semibold }}>{e.action}</AppText> · {e.type}</AppText>
             <AppText variant="small" selectable>{e.label}</AppText>
             {e.reason ? <AppText variant="small" muted selectable>{e.reason}</AppText> : null}
           </Card>

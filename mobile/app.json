@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#f6f5f2",
+    "backgroundColor": "#f3f6f5",
     "description": "Was ist los in Amberg? Veranstaltungen, Angebote und Vereine aus Amberg.",
     "ios": {
       "supportsTablet": true,
@@ -23,7 +23,7 @@
     "android": {
       "package": "de.amberglive.app",
       "adaptiveIcon": {
-        "backgroundColor": "#f6f5f2",
+        "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -48,10 +48,10 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 120,
-          "backgroundColor": "#f6f5f2",
+          "backgroundColor": "#f3f6f5",
           "dark": {
             "image": "./assets/splash-icon-dark.png",
-            "backgroundColor": "#1a1815"
+            "backgroundColor": "#0c1413"
           }
         }
       ],
@@ -70,7 +70,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#e3a92b"
+          "color": "#0e7c70"
         }
       ],
       "expo-status-bar"

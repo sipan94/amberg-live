@@ -4,6 +4,9 @@
  */
 export const de = {
   appName: "Amberg Live",
+  weekdaysShort: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+  weekdays: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+  months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
   tabs: {
     home: "Start",
     events: "Termine",
@@ -12,18 +15,16 @@ export const de = {
     account: "Konto",
   },
   home: {
-    greeting: "Was ist los in Amberg?",
-    today: "Heute",
-    nothingToday: "Heute steht nichts im Kalender.",
-    upcoming: "Demnächst",
+    title: "Was ist los in Amberg?",
     offers: "Aktuelle Angebote",
     allEvents: "Alle Termine",
     allOffers: "Alle Angebote",
     search: "Suchen",
-    shortcuts: { today: "Heute", weekend: "Wochenende", free: "Kostenlos" },
   },
   events: {
     title: "Veranstaltungen",
+    now: "Jetzt",
+    allDay: "läuft",
     list: "Liste",
     calendar: "Kalender",
     map: "Karte",
@@ -284,7 +285,7 @@ export const de = {
   },
   badges: {
     tip: "Tipp",
-    premium: "Premium",
+    premium: "Partner",
     free: "Kostenlos",
     now: "Läuft gerade",
   },
@@ -302,6 +303,7 @@ export const de = {
     settings: "Einstellungen",
     offline: "Offline – du siehst gespeicherte Daten",
     today: "Heute",
+    tomorrow: "Morgen",
   },
   errors: {
     offline: "Keine Verbindung zum Server. Bist du online?",

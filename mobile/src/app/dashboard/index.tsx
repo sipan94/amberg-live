@@ -11,10 +11,11 @@ import { usePull } from "@/lib/query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { MyEvent, MyOffer, Overview } from "@/lib/types";
-import { radius, space, useTheme } from "@/theme";
+import { font, radius, space, useTheme } from "@/theme";
 
 export default function DashboardScreen() {
   const { user } = useAuth();
+  const theme = useTheme();
   const q = useQuery({ queryKey: ["overview"], queryFn: ({ signal }) => api<Overview>("/me/overview", { signal }), enabled: !!user });
   const pull = usePull(q.refetch);
 
@@ -42,7 +43,7 @@ export default function DashboardScreen() {
               <View style={{ flexDirection: "row" }}><StatusBadge status={org.status} label={org.status_label} /></View>
             </View>
           </View>
-          {org.rejection_reason ? <AppText variant="small" style={{ color: "#b42318" }}>{t.dashboard.reason}: {org.rejection_reason}</AppText> : null}
+          {org.rejection_reason ? <AppText variant="small" style={{ color: theme.danger }}>{t.dashboard.reason}: {org.rejection_reason}</AppText> : null}
           <Button kind="secondary" title={t.dashboard.editProfile} onPress={() => router.push("/dashboard/profile")} disabled={!verified} />
         </Card>
       ) : (
@@ -81,7 +82,7 @@ function offerDates(o: MyOffer) {
 function Logo({ url, club }: { url?: string; club: boolean }) {
   const theme = useTheme();
   return (
-    <View style={{ width: 52, height: 52, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: theme.dark ? "#34302b" : "#eeece7" }}>
+    <View style={{ width: 52, height: 52, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: theme.chipActiveBg }}>
       {url ? <Image source={{ uri: url }} style={{ width: 52, height: 52 }} /> : <Icon name={club ? "flag" : "shopping-bag"} size={22} color={theme.textMuted} />}
     </View>
   );
@@ -112,7 +113,7 @@ function ItemRow({ item, subtitle, onPress }: { item: MyEvent | MyOffer; subtitl
             <StatusBadge status={item.status} label={item.status_label} />
             <AppText variant="label" muted>{t.dashboard.views(item.view_count)}</AppText>
           </View>
-          <AppText numberOfLines={1} style={{ fontFamily: "SchibstedGrotesk_600SemiBold" }}>{item.title}</AppText>
+          <AppText numberOfLines={1} style={{ fontWeight: font.semibold }}>{item.title}</AppText>
           <AppText variant="small" muted numberOfLines={1}>{subtitle}</AppText>
           {item.rejection_reason ? <AppText variant="small" style={{ color: theme.danger }} numberOfLines={3}>{t.dashboard.reason}: {item.rejection_reason}</AppText> : null}
         </View>

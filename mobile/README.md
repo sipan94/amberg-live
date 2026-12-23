@@ -2,7 +2,7 @@
 
 Expo / React Native. Holt alle Daten über die App-API der Website (`/api/v1`, siehe
 [../docs/API.md](../docs/API.md)). Texte der App: `src/i18n/de.ts`, Farben: `src/theme.ts`
-(dieselben wie `tailwind.config.js`).
+(Petrolgrün, weiße Blöcke, kräftige Kategorie-Farben – dieselben Werte wie `tailwind.config.js` der Website).
 
 ## Auf dem eigenen Handy testen (Expo Go)
 
@@ -73,7 +73,7 @@ npx expo-doctor
 - Fotos werden vor dem Hochladen auf höchstens 2000 px verkleinert (`src/lib/forms.ts`).
 - Karte wie auf der Website: OpenStreetMap lädt erst nach Zustimmung, Leaflet kommt vom eigenen Server.
 - Merkliste und Erinnerungen bleiben auf dem Handy (lokale Mitteilungen, kein Push-Server).
-- Die Schrift (Schibsted Grotesk) ist in die App eingebaut – es wird nichts aus dem Internet nachgeladen.
+- Überschriften in Bricolage Grotesque (in die App eingebaut), Text in der Schrift des Handys – nichts wird nachgeladen.
 - Der Login-Token liegt im Schlüsselbund (iOS) bzw. Keystore (Android), nie im normalen App-Speicher.
 - Unter Windows mit Smart App Control kann `npx expo export` am Hermes-Compiler scheitern;
   für Expo Go ist das egal, die Store-Builds laufen später in der Cloud (EAS).

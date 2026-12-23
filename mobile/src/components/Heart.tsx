@@ -25,7 +25,7 @@ export function HeartIcon({ filled, size = 20 }: { filled: boolean; size?: numbe
         animationTimingFunction: "ease-out",
       } : undefined}
     >
-      <FontAwesome name={filled ? "heart" : "heart-o"} size={size} color={filled ? theme.accent : theme.text} />
+      <FontAwesome name={filled ? "heart" : "heart-o"} size={size} color={filled ? theme.heart : theme.text} />
     </Animated.View>
   );
 }

@@ -4,11 +4,11 @@
 {% block title %}{{ t("events.map_title") }} – {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container-page py-8">
+<div class="container-page max-w-4xl py-8">
   {% set page_title = t("events.map_title") %}
   {% include "public/_events_header.html" %}
 
-  <p class="mt-6 mb-3 text-sm text-stone-600 dark:text-stone-400" role="status">
+  <p class="mt-6 mb-3 text-sm text-gray-600 dark:text-gray-400" role="status">
     {{ t("events.results_one") if count == 1 else t("events.results", count=count) }}
     {% if missing %} · {{ t("events.map_missing_one") if missing == 1 else t("events.map_missing", count=missing) }}{% endif %}
   </p>

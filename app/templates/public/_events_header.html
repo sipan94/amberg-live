@@ -5,14 +5,14 @@
 {% set _ = args.pop("monat", None) %}
 
 <div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ page_title }}</h1>
-  <nav class="flex rounded-xl border border-stone-300 bg-white p-1 dark:border-stone-700 dark:bg-stone-900" aria-label="{{ t('events.views_label') }}">
+  <h1 class="text-3xl font-bold sm:text-4xl">{{ page_title }}</h1>
+  <nav class="flex rounded-xl bg-gray-200 p-1 dark:bg-gray-800" aria-label="{{ t('events.views_label') }}">
     {% for key, endpoint, icon_name, label in [
       ("list", "public.events", "list", t("events.list")),
       ("calendar", "public.events_calendar", "calendar", t("events.calendar")),
       ("map", "public.events_map", "map", t("events.map"))] %}
       <a href="{{ url_for(endpoint, **args) }}" {% if view == key %}aria-current="page"{% endif %}
-         class="flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold no-underline {% if view == key %}bg-gold-400 text-stone-950{% else %}text-stone-700 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800{% endif %}">
+         class="flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold no-underline {% if view == key %}bg-white text-gray-900 dark:bg-gray-700 dark:text-white{% else %}text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white{% endif %}">
         {{ icon(icon_name, "size-4") }}{{ label }}
       </a>
     {% endfor %}
@@ -32,7 +32,7 @@
     <legend class="sr-only">{{ t("events.period") }}</legend>
     <div class="scroll-row">
       {% for value, label in [("alle", t("events.period_all")), ("heute", t("events.period_today")), ("wochenende", t("events.period_weekend")), ("woche", t("events.period_week")), ("monat", t("events.period_month"))] %}
-        <label class="chip cursor-pointer has-[:checked]:chip-active has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold-500">
+        <label class="chip cursor-pointer has-[:checked]:chip-active has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-500">
           <input type="radio" name="zeitraum" value="{{ value }}" class="sr-only" data-autosubmit {% if state.period == value %}checked{% endif %}>{{ label }}
         </label>
       {% endfor %}
@@ -40,12 +40,12 @@
   </fieldset>
   {% endif %}
 
-  <details class="group rounded-xl border border-stone-900/[0.08] bg-white dark:border-white/[0.09] dark:bg-stone-900" {% if state.category or state.price or state.von or state.bis %}open{% endif %}>
+  <details class="group rounded-2xl bg-white dark:bg-gray-900" {% if state.category or state.price or state.von or state.bis %}open{% endif %}>
     <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold">
       {{ icon("filter", "size-4") }} {{ t("events.filter") }}
       <span class="ml-auto transition group-open:rotate-90">{{ icon("chevron-right", "size-4") }}</span>
     </summary>
-    <div class="grid gap-4 border-t border-stone-900/[0.08] p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/[0.09]">
+    <div class="grid gap-4 border-t border-gray-200 p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/[0.09]">
       <div>
         <label class="label" for="f-cat">{{ t("events.category") }}</label>
         <select id="f-cat" name="kategorie" class="input">

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SearchField, Segmented } from "@/components/controls";
 import { ListSkeleton } from "@/components/Skeleton";
-import { AppText, Badge, Card, EmptyState, ErrorState, Icon, Loading } from "@/components/ui";
+import { AppText, Badge, EmptyState, ErrorState, Icon, IconTile, Loading, PressableRow } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { usePull } from "@/lib/query";
 import { api } from "@/lib/api";
@@ -38,6 +38,7 @@ export default function PlacesScreen() {
   const scroll = useRef<FlatList<OrgListItem>>(null);
   useScrollToTop(scroll);
   const pull = usePull(list.refetch);
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top + space.md }}>
@@ -60,44 +61,39 @@ export default function PlacesScreen() {
         <FlatList
           ref={scroll}
           keyboardDismissMode="on-drag"
-          data={list.data.pages.flatMap((p) => p.items)}
+          data={items}
           keyExtractor={(o) => String(o.id)}
-          contentContainerStyle={{ paddingBottom: space.xxl, gap: space.sm }}
+          contentContainerStyle={{ paddingBottom: space.xxl }}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={<EmptyState icon="search" text={t.places.empty} />}
           ListFooterComponent={list.isFetchingNextPage ? <Loading /> : undefined}
           onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && list.fetchNextPage()}
           refreshControl={<RefreshControl {...pull} />}
-          renderItem={({ item }) => <PlaceRow item={item} />}
+          renderItem={({ item, index }) => <PlaceRow item={item} first={index === 0} last={index === items.length - 1} />}
         />
       )}
     </View>
   );
 }
 
-function PlaceRow({ item }: { item: OrgListItem }) {
+const CLUB = { bg: "#f2a154", ink: "#2f1a05" }; // clubs in warm orange, businesses in petrol
+
+function PlaceRow({ item, first, last }: { item: OrgListItem; first: boolean; last: boolean }) {
   const theme = useTheme();
   return (
-    <Card highlight={item.is_premium} style={{ marginHorizontal: space.lg }}
-      onPress={() => router.push({ pathname: "/places/[slug]", params: { slug: item.slug } })}>
-      <View style={{ flexDirection: "row", gap: space.md, padding: space.md, alignItems: "center" }}>
-        <View style={{ width: 52, height: 52, borderRadius: radius.md, overflow: "hidden", backgroundColor: theme.dark ? "#34302b" : "#eeece7", alignItems: "center", justifyContent: "center" }}>
-          {item.logo ? (
-            <Image source={{ uri: item.logo.small }} style={{ width: 52, height: 52 }} contentFit="cover" />
-          ) : (
-            <Icon name={item.type === "club" ? "flag" : "shopping-bag"} size={22} color={theme.textMuted} />
-          )}
+    <View style={{ backgroundColor: theme.card, marginHorizontal: space.lg, overflow: "hidden",
+      borderTopLeftRadius: first ? radius.lg : 0, borderTopRightRadius: first ? radius.lg : 0, borderBottomLeftRadius: last ? radius.lg : 0, borderBottomRightRadius: last ? radius.lg : 0 }}>
+      <PressableRow onPress={() => router.push({ pathname: "/places/[slug]", params: { slug: item.slug } })} style={{ gap: space.md }}>
+        {item.logo ? <Image source={{ uri: item.logo.small }} style={{ width: 48, height: 48, borderRadius: 14 }} contentFit="cover" />
+          : <IconTile icon={item.type === "club" ? "flag" : "shopping-bag"} tone={item.type === "club" ? CLUB : { bg: theme.accent, ink: theme.onAccent }} size={48} />}
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="row" numberOfLines={1}>{item.name}</AppText>
+          <AppText variant="small" muted numberOfLines={1}>{item.summary || item.type_label}</AppText>
+          {item.is_premium ? <View style={{ flexDirection: "row", marginTop: 3 }}><Badge kind="premium">{t.badges.premium}</Badge></View> : null}
         </View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
-            <Badge kind="neutral">{item.type_label}</Badge>
-            {item.is_premium ? <Badge kind="premium">{t.badges.premium}</Badge> : null}
-          </View>
-          <AppText variant="body" style={{ fontFamily: "SchibstedGrotesk_600SemiBold" }} numberOfLines={1}>{item.name}</AppText>
-          {item.summary ? <AppText variant="small" muted numberOfLines={2}>{item.summary}</AppText> : null}
-        </View>
-        <Icon name="chevron-right" size={18} color={theme.textMuted} />
-      </View>
-    </Card>
+        <Icon name="chevron-right" size={18} color={theme.textFaint} />
+      </PressableRow>
+      {first ? null : <View style={{ position: "absolute", top: 0, right: 0, left: 76, height: 1, backgroundColor: theme.cardBorder }} />}
+    </View>
   );
 }

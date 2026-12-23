@@ -5,7 +5,7 @@
 {%- endmacro %}
 
 {% macro _messages(f, help) %}
-  {% if help %}<p id="{{ f.id }}-help" class="mt-1 text-sm text-stone-600 dark:text-stone-400">{{ help }}</p>{% endif %}
+  {% if help %}<p id="{{ f.id }}-help" class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ help }}</p>{% endif %}
   {% if f.errors %}
     <p id="{{ f.id }}-err" class="mt-1 text-sm font-semibold text-rose-700 dark:text-rose-400">{{ f.errors|join(" ") }}</p>
   {% endif %}
@@ -28,7 +28,7 @@
 {% macro checkbox(f, label, help=None, cls="") %}
 <div class="{{ cls }}">
   <label class="flex cursor-pointer items-start gap-3 rounded-xl p-1">
-    {{ f(class_="mt-0.5 size-5 shrink-0 accent-gold-500", **{"aria-invalid": "true" if f.errors else None,
+    {{ f(class_="mt-0.5 size-5 shrink-0 accent-brand-500", **{"aria-invalid": "true" if f.errors else None,
                                                               "aria-describedby": (_describedby(f, help)|trim) or None}) }}
     <span class="text-sm">{{ label }}</span>
   </label>
@@ -42,11 +42,11 @@
   {% if current %}
     <div class="mb-2 flex items-center gap-3">
       <img src="{{ upload_url(current, small=True) }}" alt="{{ t('form.current_image') }}" class="h-16 w-24 rounded-lg object-cover">
-      <label class="flex items-center gap-2 text-sm">{{ remove_f(class_="size-4 accent-gold-500") }} {{ t("form.remove_image") }}</label>
+      <label class="flex items-center gap-2 text-sm">{{ remove_f(class_="size-4 accent-brand-500") }} {{ t("form.remove_image") }}</label>
     </div>
   {% endif %}
   {{ f(accept="image/jpeg,image/png,image/webp,image/gif",
-       class_="block w-full text-sm file:mr-3 file:min-h-[2.75rem] file:rounded-xl file:border-0 file:bg-stone-200 file:px-4 file:font-semibold hover:file:bg-stone-300 dark:file:bg-stone-800 dark:file:text-stone-100",
+       class_="block w-full text-sm file:mr-3 file:min-h-[2.75rem] file:rounded-xl file:border-0 file:bg-gray-200 file:px-4 file:font-semibold hover:file:bg-gray-300 dark:file:bg-gray-800 dark:file:text-gray-100",
        **{"aria-label": label, "aria-describedby": (_describedby(f, help)|trim) or None}) }}
   {{ _messages(f, help) }}
 </div>
@@ -61,8 +61,8 @@
 {% endmacro %}
 
 {% macro status_badge(status) %}
-{% set styles = {"pending": "bg-gold-100 text-gold-900 dark:bg-gold-400/20 dark:text-gold-200",
-                 "approved": "bg-[#5e8c4f]/[0.14] text-[#3c5f31] dark:bg-[#5e8c4f]/25 dark:text-[#b5d6a8]",
-                 "rejected": "bg-[#b34d6d]/[0.12] text-[#86304d] dark:bg-[#b34d6d]/25 dark:text-[#f0b3c6]"} %}
+{% set styles = {"pending": "bg-amber-100 text-amber-900 dark:bg-amber-400/20 dark:text-amber-200",
+                 "approved": "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-200",
+                 "rejected": "bg-rose-100 text-rose-900 dark:bg-rose-400/20 dark:text-rose-200"} %}
 <span class="badge {{ styles.get(status, '') }}">{{ t("status." ~ status) }}</span>
 {% endmacro %}

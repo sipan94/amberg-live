@@ -1,11 +1,11 @@
 /** Angebote: current offers from local businesses (GET /offers). */
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { router, useScrollToTop } from "expo-router";
+import { useScrollToTop } from "expo-router";
 import { useRef } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { OfferCard } from "@/components/cards";
+import { OfferRow } from "@/components/cards";
 import { ListSkeleton } from "@/components/Skeleton";
 import { AppText, EmptyState, ErrorState, Loading } from "@/components/ui";
 import { t } from "@/i18n/de";
@@ -27,29 +27,26 @@ export default function OffersScreen() {
   const pull = usePull(q.refetch);
 
   const header = (
-    <AppText variant="title" accessibilityRole="header" style={{ paddingHorizontal: space.lg, marginBottom: space.sm }}>
+    <AppText variant="title" accessibilityRole="header" style={{ paddingHorizontal: space.lg, marginBottom: space.lg }}>
       {t.offers.title}
     </AppText>
   );
   if (q.isPending) return <View style={{ flex: 1, paddingTop: insets.top + space.md }}>{header}<ListSkeleton /></View>;
   if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
 
+  const items = q.data.pages.flatMap((p) => p.items);
   return (
     <FlatList
       ref={scroll}
-      data={q.data.pages.flatMap((p) => p.items)}
+      data={items}
       keyExtractor={(o) => String(o.id)}
-      contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: space.xxl, gap: space.md }}
+      contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: space.xxl }}
       ListHeaderComponent={header}
       ListEmptyComponent={<EmptyState icon="tag" text={t.offers.empty} />}
       ListFooterComponent={q.isFetchingNextPage ? <Loading /> : undefined}
       onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
       refreshControl={<RefreshControl {...pull} />}
-      renderItem={({ item }) => (
-        <View style={{ paddingHorizontal: space.lg }}>
-          <OfferCard item={item} onPress={() => router.push({ pathname: "/offers/[slug]", params: { slug: item.slug } })} />
-        </View>
-      )}
+      renderItem={({ item, index }) => <OfferRow item={item} first={index === 0} last={index === items.length - 1} />}
     />
   );
 }

@@ -1,105 +1,93 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
-{% from "macros/ui.html" import event_card, event_row, offer_card with context %}
-
-{% macro section_header(title, link, link_label) -%}
-<div class="mb-4 flex items-end justify-between gap-4">
-  <h2 class="section-title">{{ title }}</h2>
-  {% if link %}<a class="link shrink-0 text-sm" href="{{ link }}">{{ link_label }}</a>{% endif %}
-</div>
-{%- endmacro %}
+{% from "macros/ui.html" import event_row, highlight_card, offer_row, tile with context %}
 
 {% block head %}
   <script type="application/ld+json">{{ seo.website_jsonld()|tojson }}</script>
 {% endblock %}
 
 {% block content %}
-{# The one bold moment of the site: warm slate (city colours, softened) with the Stadtbrille as a faint line drawing. #}
-<section class="relative isolate overflow-hidden bg-flag bg-gradient-to-b from-[#302a24] to-flag text-stone-50">
-  {# Phones: small, in the free top-right corner next to the short first title line. Larger screens: big, bottom right. #}
-  <svg class="pointer-events-none absolute -right-8 top-5 -z-10 h-24 w-auto text-gold-300 opacity-[0.2] sm:-right-4 sm:bottom-0 sm:top-auto sm:h-[115%] sm:opacity-[0.13] lg:right-0" viewBox="0 0 420 260" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-    {# Two bridge arches above the water line and their reflection below: the "glasses" of Amberg #}
-    <path d="M10 130H410" stroke-width="1.5"/>
-    <path d="M40 130V96a70 70 0 0 1 140 0v34M240 130V96a70 70 0 0 1 140 0v34"/>
-    <path d="M180 112h60M28 80h372M28 80V58h372v22" />
-    <path d="M40 130v34a70 70 0 0 0 140 0v-34M240 130v34a70 70 0 0 0 140 0v-34" stroke-dasharray="3 7" opacity=".7"/>
-    <path d="M60 205h28M110 220h40M270 210h36M320 226h22" stroke-width="1.5" opacity=".6"/>
-  </svg>
-  <div class="container-page py-12 sm:py-16">
-    <h1 class="max-w-xl text-[2.15rem] font-extrabold leading-[1.08] sm:text-5xl">{{ t("home.hero_title") }}</h1>
-    <p class="mt-3 max-w-md text-lg text-stone-300">{{ t("home.hero_text") }}</p>
-    <form action="{{ url_for('public.events') }}" method="get" role="search" class="mt-7 flex max-w-xl gap-2">
-      <label for="home-q" class="sr-only">{{ t("nav.search") }}</label>
-      <input id="home-q" name="q" type="search" class="input border-transparent dark:bg-white dark:text-stone-900" placeholder="{{ t('home.search_placeholder') }}">
-      <button class="btn-primary shrink-0" type="submit">{{ icon("search", "size-4") }}<span class="sr-only sm:not-sr-only">{{ t("nav.search") }}</span></button>
-    </form>
-    <div class="mt-7">
-      <h2 class="sr-only">{{ t("home.categories") }}</h2>
-      <div class="scroll-row">
-        {% for cat in nav_categories() %}
-          <a class="inline-flex min-h-[2.5rem] shrink-0 items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.05] px-3.5 text-sm font-medium text-stone-100 no-underline transition-colors hover:border-white/[0.32] hover:bg-white/[0.09]"
-             href="{{ url_for('public.events', kategorie=cat.slug) }}">
-            <span class="size-2 rounded-full" style="background: {{ cat.color }}; box-shadow: 0 0 0 3px {{ cat.color }}33"></span>{{ cat.name }}
-          </a>
-        {% endfor %}
-      </div>
+{# Coloured page header: question, search and day strip #}
+<section class="rounded-b-[26px] bg-brand-800 text-white sm:rounded-none dark:bg-brand-900">
+  <div class="container-page pb-3 pt-5 sm:pb-6 sm:pt-10">
+    <div class="gap-10 lg:flex lg:items-center lg:justify-between">
+      <h1 class="text-[2rem] font-bold leading-tight sm:text-5xl">{{ t("home.hero_title") }}</h1>
+      <form action="{{ url_for('public.events') }}" method="get" role="search" class="mt-4 flex max-w-md flex-1 gap-2 lg:mt-0">
+        <label for="home-q" class="sr-only">{{ t("nav.search") }}</label>
+        <input id="home-q" name="q" type="search" class="input border-transparent dark:border-transparent" placeholder="{{ t('home.search_placeholder') }}">
+        <button class="btn shrink-0 bg-white/15 text-white hover:bg-white/25" type="submit" aria-label="{{ t('nav.search') }}">{{ icon("search", "size-5") }}</button>
+      </form>
     </div>
+
+    <div class="mt-5 flex items-baseline justify-between text-brand-200">
+      <p>{{ t("dates.months")[selected.month - 1] }} {{ selected.year }}</p>
+      {% if selected != today %}<a class="text-sm font-semibold text-white no-underline hover:underline" href="{{ url_for('public.home') }}">{{ t("dates.today") }}</a>
+      {% else %}<a class="text-sm font-semibold text-white no-underline hover:underline" href="{{ url_for('public.events_calendar') }}">{{ t("nav.calendar") }}</a>{% endif %}
+    </div>
+
+    {# Day strip: plain links, works without JavaScript. One week per screen on phones, two on larger ones. #}
+    <nav class="-mx-4 mt-2 flex snap-x snap-mandatory overflow-x-auto px-2 [scrollbar-width:none] sm:mx-0 sm:px-0" aria-label="{{ t('home.days') }}" data-days>
+      {% for day in strip %}
+        {% set cell = "flex shrink-0 grow-0 basis-[calc(100%/7)] flex-col items-center gap-0.5 rounded-2xl py-2 text-center no-underline sm:basis-[calc(100%/14)]" ~ (" snap-start" if loop.index0 % 7 == 0 else "") %}
+        {% if day < today %}
+          <span class="{{ cell }} opacity-45" aria-hidden="true">
+            <span class="text-xs font-medium">{{ t("dates.weekdays_short")[day.weekday()] }}</span><span class="font-display text-xl leading-6">{{ day.day }}</span>
+          </span>
+        {% else %}
+          {% set active = day == selected %}
+          <a href="{{ url_for('public.home', tag=day.isoformat() if day != today else None) }}" {% if active %}aria-current="date"{% endif %} aria-label="{{ day|day_title }}"
+             class="{{ cell }} focus-visible:outline-white {% if active %}bg-white text-brand-800{% else %}hover:bg-white/10{% endif %}">
+            <span class="text-xs font-medium {% if not active %}text-brand-200{% endif %}">{{ t("dates.weekdays_short")[day.weekday()] }}</span>
+            <span class="font-display text-xl font-semibold leading-6 {% if day == today and not active %}underline underline-offset-4{% endif %}">{{ day.day }}</span>
+            <span class="size-[5px] rounded-full {% if day in days_with_events %}{% if active %}bg-brand-800{% else %}bg-[#ffb27d]{% endif %}{% endif %}"></span>
+          </a>
+        {% endif %}
+      {% endfor %}
+    </nav>
   </div>
-  {# Slim honey band: the gold of the city flag, as a quiet edge rather than a loud stripe #}
-  <div class="h-1 bg-gradient-to-r from-gold-500 via-gold-300 to-gold-500" aria-hidden="true"></div>
 </section>
 
-<div class="container-page space-y-12 py-10">
-  <section aria-labelledby="h-today">
-    <div class="mb-4 flex items-end justify-between gap-4">
-      <h2 id="h-today" class="section-title">{{ t("home.today") }} <span class="text-base font-medium text-stone-500 dark:text-stone-400">{{ now|date_short }}</span></h2>
-      <a class="link shrink-0 text-sm" href="{{ url_for('public.events', zeitraum='heute') }}">{{ t("home.show_all") }}</a>
-    </div>
-    {% if today %}
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {% for occ in today[:6] %}{{ event_card(occ) }}{% endfor %}
-      </div>
-    {% else %}
-      <p class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600 dark:border-stone-700 dark:text-stone-400">{{ t("home.nothing_today") }}</p>
-    {% endif %}
-  </section>
-
-  <section aria-labelledby="h-weekend">
-    <div class="mb-4 flex items-end justify-between gap-4">
-      <h2 id="h-weekend" class="section-title">{{ t(weekend_label) }}</h2>
-      <a class="link shrink-0 text-sm" href="{{ url_for('public.events', zeitraum='wochenende') }}">{{ t("home.show_all") }}</a>
-    </div>
-    {% if weekend %}
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {% for occ in weekend[:6] %}{{ event_card(occ) }}{% endfor %}
-      </div>
-    {% else %}
-      <p class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600 dark:border-stone-700 dark:text-stone-400">{{ t("home.nothing_weekend") }}</p>
-    {% endif %}
-  </section>
-
-  {% if upcoming %}
-  <section aria-labelledby="h-upcoming">
-    <div class="mb-4 flex items-end justify-between gap-4">
-      <h2 id="h-upcoming" class="section-title">{{ t("home.upcoming") }}</h2>
-      <a class="link shrink-0 text-sm" href="{{ url_for('public.events') }}">{{ t("home.show_all") }}</a>
-    </div>
-    <div class="grid gap-3 lg:grid-cols-2">
-      {% for occ in upcoming %}{{ event_row(occ, show_day=True) }}{% endfor %}
+<div class="container-page py-5 sm:py-8">
+  {% if highlights %}
+  <section aria-label="{{ t('home.highlights') }}">
+    <div class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:px-0 lg:grid-cols-4">
+      {% for occ in highlights %}{{ highlight_card(occ) }}{% endfor %}
     </div>
   </section>
   {% endif %}
 
-  {% if offers %}
-  <section aria-labelledby="h-offers">
-    <div class="mb-4 flex items-end justify-between gap-4">
-      <h2 id="h-offers" class="section-title">{{ t("home.offers") }}</h2>
-      <a class="link shrink-0 text-sm" href="{{ url_for('public.offers') }}">{{ t("home.show_all") }}</a>
+  <nav class="-mx-4 mt-6 flex gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:mx-0 sm:justify-between sm:px-0" aria-label="{{ t('home.categories') }}">
+    {% for cat in nav_categories() %}
+      <a class="group flex w-20 shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1 text-center text-xs font-medium leading-tight text-gray-700 no-underline sm:w-24 sm:text-sm dark:text-gray-300" href="{{ url_for('public.events', kategorie=cat.slug) }}">
+        <span class="transition-transform duration-150 group-hover:-translate-y-0.5">{{ tile(cat, "size-14 rounded-[17px]", "size-7") }}</span>{{ cat.name }}
+      </a>
+    {% endfor %}
+  </nav>
+
+  <div class="mt-2 grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div class="min-w-0">
+      {% for day, items in agenda %}
+        <section class="mt-6" aria-labelledby="day-{{ day.isoformat() }}">
+          <h2 id="day-{{ day.isoformat() }}" class="mb-2 px-1 text-xl font-bold">{{ day|day_title }}</h2>
+          {% if items %}
+            <div class="rows">{% for occ in items %}{{ event_row(occ, day=day) }}{% endfor %}</div>
+          {% else %}
+            <p class="empty">{{ t("home.no_events_day") }}</p>
+          {% endif %}
+        </section>
+      {% endfor %}
+      <a class="btn-secondary mt-6 w-full" href="{{ url_for('public.events') }}">{{ t("home.all_events") }}</a>
     </div>
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {% for offer in offers %}{{ offer_card(offer) }}{% endfor %}
-    </div>
-  </section>
-  {% endif %}
+
+    {% if offers %}
+    <aside class="mt-6" aria-labelledby="h-offers">
+      <div class="mb-2 flex items-baseline justify-between gap-4 px-1">
+        <h2 id="h-offers" class="text-xl font-bold">{{ t("home.offers") }}</h2>
+        <a class="link shrink-0 text-sm" href="{{ url_for('public.offers') }}">{{ t("home.show_all") }}</a>
+      </div>
+      <div class="rows">{% for offer in offers %}{{ offer_row(offer) }}{% endfor %}</div>
+    </aside>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

@@ -1,10 +1,10 @@
 /** Business / club profile: info, opening hours, contact, events and offers. */
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { EventCard, OfferCard } from "@/components/cards";
+import { EventGroup, OfferGroup } from "@/components/cards";
 import { Action, InfoRow, LinkText } from "@/components/detail";
 import { EventMap } from "@/components/EventMap";
 import { RichText } from "@/components/RichText";
@@ -15,7 +15,7 @@ import { api } from "@/lib/api";
 import { call, mail, openWeb, route, share } from "@/lib/links";
 import { berlinWeekday } from "@/lib/time";
 import type { Organization } from "@/lib/types";
-import { font, radius, space, tint, useTheme } from "@/theme";
+import { font, radius, space, useTheme } from "@/theme";
 
 export default function PlaceScreen() {
   const theme = useTheme();
@@ -32,17 +32,15 @@ export default function PlaceScreen() {
       <Stack.Screen options={{ title: "" }} />
       {o.cover_image ? (
         <Image source={{ uri: o.cover_image.url }} style={{ width: "100%", height: 180 }} contentFit="cover" />
-      ) : (
-        <View style={{ height: 110, backgroundColor: tint("#e3a92b", theme.dark ? 0.12 : 0.12, theme.dark ? "#24211d" : "#fbfaf8") }} />
-      )}
+      ) : null}
 
       <View style={{ paddingHorizontal: space.lg, gap: space.sm }}>
         <View style={{
-          width: 76, height: 76, borderRadius: radius.lg, marginTop: -38, overflow: "hidden", borderWidth: 3, borderColor: theme.bg,
+          width: 76, height: 76, borderRadius: radius.lg, marginTop: o.cover_image ? -38 : space.sm, overflow: "hidden", borderWidth: 3, borderColor: theme.bg,
           backgroundColor: theme.card, alignItems: "center", justifyContent: "center",
         }}>
           {o.logo ? <Image source={{ uri: o.logo.small }} style={{ width: 70, height: 70 }} contentFit="cover" />
-            : <Icon name={club ? "flag" : "shopping-bag"} size={28} color={theme.textMuted} />}
+            : <Icon name={club ? "flag" : "shopping-bag"} size={28} color={theme.accentText} />}
         </View>
         <View style={{ flexDirection: "row", gap: 6 }}>
           <Badge kind="neutral">{club ? t.places.club : t.places.business}</Badge>
@@ -64,7 +62,7 @@ export default function PlaceScreen() {
             <AppText variant="heading" style={{ fontSize: 16, marginBottom: 4 }}>{t.places.hours}</AppText>
             {o.opening_hours.map((h) => {
               const now = h.day === today;
-              const face = now ? { fontFamily: font.semibold } : undefined;
+              const face = now ? { fontWeight: font.semibold } : undefined;
               return (
                 <View key={h.day} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
                   <AppText muted={!now} style={face}>{h.label}{now ? ` (${t.places.today})` : ""}</AppText>
@@ -93,23 +91,15 @@ export default function PlaceScreen() {
 
       {o.events.length ? (
         <View style={{ marginTop: space.xl, gap: space.md }}>
-          <AppText variant="heading" style={{ paddingHorizontal: space.lg }}>{t.places.events}</AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md }}>
-            {o.events.map((e) => (
-              <EventCard key={`${e.id}-${e.start}`} item={e} width={240} onPress={() => router.push({ pathname: "/events/[slug]", params: { slug: e.slug } })} />
-            ))}
-          </ScrollView>
+          <AppText variant="heading" style={{ paddingHorizontal: space.lg + space.xs }}>{t.places.events}</AppText>
+          <EventGroup items={o.events} showDate />
         </View>
       ) : null}
 
       {o.offers.length ? (
         <View style={{ marginTop: space.xl, gap: space.md }}>
-          <AppText variant="heading" style={{ paddingHorizontal: space.lg }}>{t.places.offers}</AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md }}>
-            {o.offers.map((of) => (
-              <OfferCard key={of.id} item={of} width={240} onPress={() => router.push({ pathname: "/offers/[slug]", params: { slug: of.slug } })} />
-            ))}
-          </ScrollView>
+          <AppText variant="heading" style={{ paddingHorizontal: space.lg + space.xs }}>{t.places.offers}</AppText>
+          <OfferGroup items={o.offers} />
         </View>
       ) : null}
 

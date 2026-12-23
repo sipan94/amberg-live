@@ -1,7 +1,7 @@
 """Generate the iPhone/Android app icons and splash images into mobile/assets/.
 
 Same logo mark as the website (scripts/make_icons.py): a small Amberg flag, dark – gold – dark,
-on the warm cream background. Run after changing colours:  python scripts/make_app_icons.py
+on white. Run after changing colours:  python scripts/make_app_icons.py
 
 Store rules this follows:
 - iOS icon: 1024×1024, square, NO transparency (Apple rounds the corners itself).
@@ -17,7 +17,7 @@ OUT = Path(__file__).resolve().parent.parent / "mobile" / "assets"
 
 SLATE = (42, 37, 32, 255)      # flag  #2a2520
 HONEY = (227, 169, 43, 255)    # gold-400  #e3a92b
-CREAM = (246, 245, 242, 255)   # stone-50  #f6f5f2
+PAPER = (255, 255, 255, 255)   # white, like the app's blocks
 EDGE = (120, 112, 101, 255)    # light edge so dark bands stay visible on dark backgrounds
 SIZE = 1024
 SCALE = 4  # draw big, shrink for smooth edges
@@ -57,7 +57,7 @@ def main() -> None:
     s = SIZE * SCALE
     c = s / 2
 
-    img, d = _canvas(CREAM)  # iOS + generic icon
+    img, d = _canvas(PAPER)  # iOS + generic icon
     _flag(d, c, c, s * 0.56)
     _save(img, "icon.png", rgb=True)
 
@@ -65,14 +65,14 @@ def main() -> None:
     _flag(d, c, c, s * 0.40)
     _save(img, "android-icon-foreground.png")
 
-    img, _ = _canvas(CREAM)
+    img, _ = _canvas(PAPER)
     _save(img, "android-icon-background.png")
 
     img, d = _canvas()
     _flag(d, c, c, s * 0.40, mono=True)
     _save(img, "android-icon-monochrome.png")
 
-    img, d = _canvas()  # splash, light mode (cream background comes from app.json)
+    img, d = _canvas()  # splash, light mode (background comes from app.json)
     _flag(d, c, c, s * 0.62)
     _save(img, "splash-icon.png")
 
@@ -80,7 +80,7 @@ def main() -> None:
     _flag(d, c, c, s * 0.62, edge=True)
     _save(img, "splash-icon-dark.png")
 
-    img, d = _canvas(CREAM)  # web favicon (Expo web preview only)
+    img, d = _canvas(PAPER)  # web favicon (Expo web preview only)
     _flag(d, c, c, s * 0.70)
     _save(img, "favicon.png", size=48)
 

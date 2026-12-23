@@ -12,7 +12,7 @@ import { t } from "@/i18n/de";
 import { refreshAdmin } from "@/lib/admin";
 import { api, ApiError } from "@/lib/api";
 import type { AdminUser, Paged } from "@/lib/types";
-import { space } from "@/theme";
+import { font, space } from "@/theme";
 
 const date = (iso: string | null) => (iso ? new Date(iso.endsWith("Z") ? iso : `${iso}Z`).toLocaleDateString("de-DE") : "–");
 
@@ -67,7 +67,7 @@ export default function UsersScreen() {
                 {u.is_blocked ? <Badge kind="danger">{t.admin.blocked}</Badge> : null}
                 {!u.is_verified ? <Badge kind="tip">{t.admin.unverified}</Badge> : null}
               </View>
-              <AppText style={{ fontFamily: "SchibstedGrotesk_600SemiBold" }} selectable>{u.email}</AppText>
+              <AppText style={{ fontWeight: font.semibold }} selectable>{u.email}</AppText>
               <AppText variant="small" muted>{t.admin.lastLogin}: {date(u.last_login_at)}</AppText>
               {u.organizations.map((o) => (
                 <View key={o.id} style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>

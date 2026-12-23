@@ -9,6 +9,7 @@ import { WebView, WebViewMessageEvent } from "react-native-webview";
 
 import { t } from "@/i18n/de";
 import { API_ROOT } from "@/lib/api";
+import { tileTone } from "@/lib/color";
 import { load, save } from "@/lib/storage";
 import type { Occurrence } from "@/lib/types";
 import { radius, space, useTheme } from "@/theme";
@@ -92,16 +93,16 @@ export function EventMap({ markers, center, tilesUrl, zoom = 14, onOpen, height 
 function buildHtml(markers: Props["markers"], center: Props["center"], tilesUrl: string, zoom: number, dark: boolean, canOpen: boolean): string {
   const points = markers
     .filter((m) => m.lat != null && m.lng != null)
-    .map((m) => ({ slug: m.slug, title: m.title, when: m.when, lat: m.lat, lng: m.lng, color: m.category?.color || "#855815" }));
+    .map((m) => ({ slug: m.slug, title: m.title, when: m.when, lat: m.lat, lng: m.lng, color: m.category ? tileTone(m.category.color).bg : "#0e7c70" }));
   // JSON inside <script>: escape "<" so a title can never close the script tag.
   const data = JSON.stringify({ points, center, tilesUrl, zoom, dark, canOpen }).replace(/</g, "\\u003c");
   return `<!doctype html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <link rel="stylesheet" href="${API_ROOT}/static/vendor/leaflet/leaflet.css">
 <style>
-  html,body,#map{margin:0;height:100%;background:${dark ? "#1a1815" : "#f6f5f2"};font-family:-apple-system,system-ui,sans-serif}
-  .pop b{display:block;font-size:15px;margin-bottom:2px}.pop span{color:#736d63;font-size:13px}
-  .pop button{margin-top:8px;width:100%;padding:8px;border:0;border-radius:8px;background:#e3a92b;color:#1a1815;font-weight:600;font-size:14px}
+  html,body,#map{margin:0;height:100%;background:${dark ? "#0c1413" : "#f3f6f5"};font-family:-apple-system,system-ui,sans-serif}
+  .pop b{display:block;font-size:15px;margin-bottom:2px}.pop span{color:#566865;font-size:13px}
+  .pop button{margin-top:8px;width:100%;padding:8px;border:0;border-radius:8px;background:#0e7c70;color:#fff;font-weight:600;font-size:14px}
   ${dark ? ".leaflet-tile-pane{filter:brightness(.75) contrast(1.1) saturate(.8)}" : ""}
 </style></head><body><div id="map"></div>
 <script src="${API_ROOT}/static/vendor/leaflet/leaflet.js"></script>

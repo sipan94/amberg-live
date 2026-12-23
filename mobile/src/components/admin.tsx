@@ -89,7 +89,7 @@ export function RejectDialog({ visible, label, presets, onClose, onSend }: {
               {presets.map((p) => (
                 <Pressable key={p} onPress={() => setReason(p)} accessibilityRole="button"
                   style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: reason === p ? theme.chipActiveBorder : theme.cardBorder, backgroundColor: reason === p ? theme.chipActiveBg : theme.card }}>
-                  <Text style={{ fontFamily: font.regular, fontSize: 15, color: theme.text }}>{p}</Text>
+                  <Text style={{ fontWeight: font.regular, fontSize: 15, color: theme.text }}>{p}</Text>
                 </Pressable>
               ))}
             </View>

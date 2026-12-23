@@ -46,3 +46,24 @@ export function reminderTime(start: string, now: number = Date.now()): number | 
   const at = berlinTime(start) - REMIND_BEFORE_MS;
   return Number.isNaN(at) || at <= now ? null : at;
 }
+
+/** Today's date in Amberg as "YYYY-MM-DD". */
+export function berlinDate(now: number = Date.now()): string {
+  let offset: number;
+  try {
+    offset = zoneOffset(now);
+  } catch {
+    offset = -new Date(now).getTimezoneOffset() * 60_000;
+  }
+  return new Date(now + offset).toISOString().slice(0, 10);
+}
+
+/** Calendar arithmetic on "YYYY-MM-DD" (in UTC, so clock changes cannot skip or repeat a day). */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** 0 = Monday … 6 = Sunday. */
+export function weekdayIndex(date: string): number {
+  return (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+}

@@ -4,7 +4,7 @@
 {% block title %}{{ t("events.calendar_title") }} – {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container-page py-8">
+<div class="container-page max-w-4xl py-8">
   {% set page_title = t("events.calendar_title") %}
   {% include "public/_events_header.html" %}
 
@@ -19,7 +19,7 @@
 
   <table class="mt-4 w-full table-fixed border-separate border-spacing-1">
     <thead>
-      <tr>{% for wd in t("dates.weekdays_short") %}<th scope="col" class="pb-1 text-xs font-semibold text-stone-600 dark:text-stone-400">{{ wd }}</th>{% endfor %}</tr>
+      <tr>{% for wd in t("dates.weekdays_short") %}<th scope="col" class="pb-1 text-xs font-semibold text-gray-600 dark:text-gray-400">{{ wd }}</th>{% endfor %}</tr>
     </thead>
     <tbody>
       {% for week in weeks %}
@@ -32,26 +32,26 @@
             {% set active_day = items and day >= now.date() %}
             {# Days with upcoming events are raised white tiles; empty or past days stay flat, so the month is scannable at a glance #}
             {% set cell_cls = "flex h-full flex-col rounded-lg border p-1 sm:p-1.5 " ~ (
-                 "border-gold-400 bg-gold-50 dark:border-gold-400/60 dark:bg-gold-400/10 " if is_today
-                 else ("border-stone-900/[0.1] bg-white shadow-soft dark:border-white/[0.1] dark:bg-stone-900 " if active_day
-                 else "border-transparent bg-stone-900/[0.03] dark:bg-white/[0.03] ")) ~ ("" if in_month else "opacity-40") %}
+                 "border-brand-500 bg-brand-100 dark:border-brand-400 dark:bg-brand-500/20 " if is_today
+                 else ("border-transparent bg-white dark:bg-gray-900 " if active_day
+                 else "border-transparent ")) ~ ("" if in_month else "opacity-40") %}
             {% if items and day >= now.date() %}
               <a href="{{ url_for('public.events', von=day.isoformat(), bis=day.isoformat(), kategorie=state.category, preis=state.price, q=state.q or None) }}"
-                 class="{{ cell_cls }} no-underline transition-colors hover:border-gold-400 dark:hover:border-gold-400/70"
+                 class="{{ cell_cls }} no-underline transition-colors hover:border-brand-400 dark:hover:border-brand-400/70"
                  aria-label="{{ t('events.calendar_day_link', count=items|length, date=day|date_short) }}">
-                <span class="text-sm font-bold {% if is_today %}text-gold-800 dark:text-gold-300{% endif %}">{{ day.day }}</span>
+                <span class="text-sm font-bold {% if is_today %}text-brand-700 dark:text-brand-300{% endif %}">{{ day.day }}</span>
                 <span class="mt-auto flex flex-wrap gap-0.5 sm:hidden" aria-hidden="true">
-                  {% for occ in items[:4] %}<span class="size-1.5 rounded-full" style="background: {{ occ.event.category.color if occ.event.category else '#64748b' }}"></span>{% endfor %}
+                  {% for occ in items[:4] %}<span class="size-1.5 rounded-full" style="background: {{ (occ.event.category.color if occ.event.category else none)|vivid }}"></span>{% endfor %}
                 </span>
                 <span class="hidden space-y-0.5 sm:block">
                   {% for occ in items[:2] %}
-                    <span class="block truncate rounded px-1 text-[11px] leading-4 text-stone-800 dark:text-stone-200" style="background: {{ occ.event.category.color if occ.event.category else '#64748b' }}26">{{ occ.event.title }}</span>
+                    <span class="block truncate rounded px-1 text-[11px] leading-4 text-gray-800 dark:text-gray-200" style="background: {{ (occ.event.category.color if occ.event.category else none)|vivid }}26">{{ occ.event.title }}</span>
                   {% endfor %}
-                  {% if items|length > 2 %}<span class="block px-1 text-[11px] text-stone-600 dark:text-stone-400">{{ t("events.calendar_more", count=items|length - 2) }}</span>{% endif %}
+                  {% if items|length > 2 %}<span class="block px-1 text-[11px] text-gray-600 dark:text-gray-400">{{ t("events.calendar_more", count=items|length - 2) }}</span>{% endif %}
                 </span>
               </a>
             {% else %}
-              <div class="{{ cell_cls }}"><span class="text-sm {% if is_today %}font-bold text-gold-800 dark:text-gold-300{% else %}text-stone-500 dark:text-stone-400{% endif %}">{{ day.day }}</span></div>
+              <div class="{{ cell_cls }}"><span class="text-sm {% if is_today %}font-bold text-brand-700 dark:text-brand-300{% else %}text-gray-500 dark:text-gray-400{% endif %}">{{ day.day }}</span></div>
             {% endif %}
           </td>
         {% endfor %}

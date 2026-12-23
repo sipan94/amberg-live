@@ -5,28 +5,25 @@ import { Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { t } from "@/i18n/de";
-import type { Category, ImageRef } from "@/lib/types";
-import { Cover } from "./cards";
+import type { ImageRef } from "@/lib/types";
 import { Icon } from "./ui";
 
-export function ZoomableCover({ image, category, height, label }: { image: ImageRef; category?: Category | null; height: number; label: string }) {
+export function ZoomableCover({ image, height, label }: { image: ImageRef; height: number; label: string }) {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
-  // The cover shows the large version; list cards use the small one.
-  const cover = <Cover image={image ? { url: image.url, small: image.url } : null} category={category} height={height} />;
-  if (!image) return cover;
+  if (!image) return null;
   const close = () => setOpen(false);
   return (
     <>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="imagebutton" accessibilityLabel={`${t.common.showImage}: ${label}`}>
-        {cover}
-        <View style={{ position: "absolute", right: 12, bottom: 12, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(26,24,21,0.6)" }}>
+        <Image source={{ uri: image.url }} style={{ width: "100%", height }} contentFit="cover" transition={150} />
+        <View style={{ position: "absolute", right: 12, bottom: 12, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(14,17,22,0.6)" }}>
           <Icon name="maximize-2" size={16} color="#ffffff" />
         </View>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-        <View style={{ flex: 1, backgroundColor: "#0f0e0c" }}>
+        <View style={{ flex: 1, backgroundColor: "#080f0e" }}>
           <ScrollView maximumZoomScale={4} minimumZoomScale={1} centerContent contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}>
             <Image source={{ uri: image.url }} style={{ width: win.width, height: win.height * 0.86 }} contentFit="contain" accessibilityLabel={label} />
           </ScrollView>

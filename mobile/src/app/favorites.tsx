@@ -2,7 +2,7 @@
 import { router, Stack } from "expo-router";
 import { ScrollView, Switch, View } from "react-native";
 
-import { EventRow } from "@/components/cards";
+import { EventGroup } from "@/components/cards";
 import { SmallButton } from "@/components/form";
 import { ListSkeleton } from "@/components/Skeleton";
 import { AppText, Card, EmptyState, ErrorState } from "@/components/ui";
@@ -38,7 +38,7 @@ export default function FavoritesScreen() {
       <Card style={{ marginHorizontal: space.lg, padding: space.md }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <AppText style={{ fontFamily: font.semibold }}>{t.favorites.remindersOn}</AppText>
+            <AppText style={{ fontWeight: font.semibold }}>{t.favorites.remindersOn}</AppText>
             <AppText variant="small" muted>{t.favorites.remindersHint}</AppText>
           </View>
           <Switch value={fav.remindersOn} onValueChange={(v) => void fav.setRemindersOn(v)} trackColor={{ true: theme.accent }}
@@ -50,13 +50,11 @@ export default function FavoritesScreen() {
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : (
         <>
-          {coming.map((e) => (
-            <EventRow key={e.slug} item={e} onPress={() => router.push({ pathname: "/events/[slug]", params: { slug: e.slug } })} />
-          ))}
+          {coming.length ? <EventGroup items={coming} showDate /> : null}
 
           {gone.map((f) => (
             <Card key={f.slug} style={{ marginHorizontal: space.lg, padding: space.md, gap: space.sm }}>
-              <AppText style={{ fontFamily: font.semibold }}>{f.title}</AppText>
+              <AppText style={{ fontWeight: font.semibold }}>{f.title}</AppText>
               <AppText variant="small" muted>{t.favorites.gone}</AppText>
               <View style={{ flexDirection: "row" }}><SmallButton icon="x" label={t.forms.removeImage} onPress={() => void fav.remove([f.slug])} /></View>
             </Card>
@@ -68,11 +66,7 @@ export default function FavoritesScreen() {
                 <AppText variant="heading" accessibilityRole="header">{t.favorites.pastTitle}</AppText>
                 <SmallButton icon="trash-2" label={t.favorites.clearPast} onPress={() => void fav.remove(past.map((e) => e.slug))} />
               </View>
-              {past.map((e) => (
-                <View key={e.slug} style={{ opacity: 0.6 }}>
-                  <EventRow item={e} onPress={() => router.push({ pathname: "/events/[slug]", params: { slug: e.slug } })} />
-                </View>
-              ))}
+              <View style={{ opacity: 0.6 }}><EventGroup items={past} showDate /></View>
             </View>
           ) : null}
         </>

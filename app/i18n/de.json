@@ -26,6 +26,10 @@
     "add_entry": "Eintrag erstellen"
   },
   "home": {
+    "highlights": "Highlights",
+    "days": "Tag wählen",
+    "no_events_day": "An diesem Tag ist nichts eingetragen.",
+    "all_events": "Alle Termine",
     "hero_title": "Was ist los in Amberg?",
     "hero_text": "Konzerte, Märkte, Sport und Angebote aus deiner Stadt – auf einen Blick.",
     "search_placeholder": "Konzert, Markt, Verein …",
@@ -34,12 +38,12 @@
     "next_weekend": "Nächstes Wochenende",
     "upcoming": "Demnächst",
     "offers": "Aktuelle Angebote",
-    "nothing_today": "Für heute ist nichts mehr eingetragen.",
-    "nothing_weekend": "Fürs Wochenende ist noch nichts eingetragen.",
     "show_all": "Alle anzeigen",
     "categories": "Kategorien"
   },
   "events": {
+    "now": "Jetzt",
+    "running": "läuft",
     "title": "Veranstaltungen",
     "list": "Liste",
     "calendar": "Kalender",

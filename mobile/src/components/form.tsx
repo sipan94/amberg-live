@@ -15,11 +15,11 @@ export function Field({ label, error, hint, children }: { label: string; error?:
   const theme = useTheme();
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ fontFamily: font.medium, fontSize: 14, color: theme.textSoft }}>{label}</Text>
+      <Text style={{ fontWeight: font.medium, fontSize: 14, color: theme.textSoft }}>{label}</Text>
       {children}
       {hint && !error?.length ? <AppText variant="small" muted>{hint}</AppText> : null}
       {error?.map((e) => (
-        <Text key={e} style={{ fontFamily: font.regular, fontSize: 14, color: theme.danger }} accessibilityLiveRegion="polite">{e}</Text>
+        <Text key={e} style={{ fontWeight: font.regular, fontSize: 14, color: theme.danger }} accessibilityLiveRegion="polite">{e}</Text>
       ))}
     </View>
   );
@@ -35,8 +35,8 @@ export function TextField({ label, error, hint, multiline, ...rest }: TextInputP
         accessibilityLabel={label}
         placeholderTextColor={theme.textMuted}
         style={{
-          fontFamily: font.regular, fontSize: 16, color: theme.text, backgroundColor: theme.card,
-          borderWidth: 1, borderColor: error?.length ? theme.danger : theme.cardBorder, borderRadius: radius.md,
+          fontWeight: font.regular, fontSize: 16, color: theme.text, backgroundColor: theme.card,
+          borderWidth: 1, borderColor: error?.length ? theme.danger : theme.fieldBorder, borderRadius: radius.md,
           paddingHorizontal: space.md, paddingVertical: 11, minHeight: multiline ? 120 : undefined,
           textAlignVertical: multiline ? "top" : "center",
         }}
@@ -74,10 +74,10 @@ export function ChoiceChips<T extends string | number>({ label, options, value, 
               accessibilityState={{ checked: active }}
               style={{
                 paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1,
-                backgroundColor: active ? theme.chipActiveBg : theme.chipBg, borderColor: active ? theme.chipActiveBorder : theme.cardBorder,
+                backgroundColor: active ? theme.chipActiveBg : theme.chipBg, borderColor: active ? theme.chipActiveBorder : theme.chipBg,
               }}
             >
-              <Text style={{ fontFamily: font.medium, fontSize: 14, color: theme.text }}>{o.label}</Text>
+              <Text style={{ fontWeight: font.medium, fontSize: 14, color: theme.text }}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -140,17 +140,17 @@ export function DateTimeField({ label, mode, value, onChange, error, optional, p
           accessibilityLabel={`${label}: ${display(value, mode) || placeholder || ""}`}
           style={{
             flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: theme.card,
-            borderWidth: 1, borderColor: error?.length ? theme.danger : theme.cardBorder, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 12,
+            borderWidth: 1, borderColor: error?.length ? theme.danger : theme.fieldBorder, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 12,
           }}
         >
           <Icon name={mode === "date" ? "calendar" : "clock"} size={17} color={theme.textMuted} />
-          <Text style={{ fontFamily: font.regular, fontSize: 16, color: value ? theme.text : theme.textMuted }}>
+          <Text style={{ fontWeight: font.regular, fontSize: 16, color: value ? theme.text : theme.textMuted }}>
             {display(value, mode) || placeholder || "–"}
           </Text>
         </Pressable>
         {optional && value ? (
           <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel={t.forms.clear}
-            style={{ justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: theme.cardBorder, backgroundColor: theme.card }}>
+            style={{ justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: theme.fieldBorder, backgroundColor: theme.card }}>
             <Icon name="x" size={17} color={theme.textMuted} />
           </Pressable>
         ) : null}
@@ -159,11 +159,11 @@ export function DateTimeField({ label, mode, value, onChange, error, optional, p
       {Platform.OS === "ios" ? (
         <Modal visible={iosOpen} transparent animationType="slide" onRequestClose={() => setIosOpen(false)}>
           <Pressable style={{ flex: 1 }} onPress={() => setIosOpen(false)} accessibilityRole="button" accessibilityLabel={t.common.close} />
-          <View style={{ backgroundColor: theme.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderTopWidth: 1, borderColor: theme.cardBorder, padding: space.lg, paddingBottom: space.xxl, gap: space.sm }}>
+          <View style={{ backgroundColor: theme.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderTopWidth: 1, borderColor: theme.fieldBorder, padding: space.lg, paddingBottom: space.xxl, gap: space.sm }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
               <AppText variant="heading">{label}</AppText>
               <Pressable onPress={() => { onChange(fmt(parse(value, mode))); setIosOpen(false); }} hitSlop={12} accessibilityRole="button">
-                <Text style={{ fontFamily: font.semibold, fontSize: 17, color: theme.accentText }}>{t.common.done}</Text>
+                <Text style={{ fontWeight: font.semibold, fontSize: 17, color: theme.accentText }}>{t.common.done}</Text>
               </Pressable>
             </View>
             <DateTimePicker
@@ -229,11 +229,11 @@ export function SmallButton({ icon, label, onPress, danger }: { icon: React.Comp
       accessibilityRole="button"
       style={({ pressed }) => ({
         flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: space.md, paddingVertical: 9,
-        borderRadius: radius.md, borderWidth: 1, borderColor: danger ? theme.danger : theme.cardBorder, backgroundColor: theme.card, opacity: pressed ? 0.8 : 1,
+        borderRadius: radius.md, borderWidth: 1, borderColor: danger ? theme.danger : theme.fieldBorder, backgroundColor: theme.card, opacity: pressed ? 0.8 : 1,
       })}
     >
       <Icon name={icon} size={16} color={danger ? theme.danger : theme.text} />
-      <Text style={{ fontFamily: font.medium, fontSize: 14, color: danger ? theme.danger : theme.text }}>{label}</Text>
+      <Text style={{ fontWeight: font.medium, fontSize: 14, color: danger ? theme.danger : theme.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -243,7 +243,7 @@ export function FormError({ message }: { message?: string | null }) {
   const theme = useTheme();
   if (!message) return null;
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: theme.dark ? "rgba(249,112,102,0.12)" : "#fdecea" }}>
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: theme.dangerBg }}>
       <Icon name="alert-circle" size={18} color={theme.danger} />
       <AppText style={{ flex: 1, color: theme.danger }}>{message}</AppText>
     </View>
@@ -253,7 +253,7 @@ export function FormError({ message }: { message?: string | null }) {
 export function Notice({ message, kind = "success" }: { message?: string | null; kind?: "success" | "info" }) {
   const theme = useTheme();
   if (!message) return null;
-  const bg = kind === "success" ? (theme.dark ? "rgba(123,197,138,0.12)" : "#e3f1e5") : theme.highlightBg;
+  const bg = kind === "success" ? theme.successBg : theme.chipActiveBg;
   const fg = kind === "success" ? theme.success : theme.text;
   return (
     <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: bg }}>

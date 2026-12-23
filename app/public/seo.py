@@ -22,8 +22,8 @@ def manifest():
         "start_url": "/?quelle=app",
         "scope": "/",
         "display": "standalone",
-        "background_color": "#f6f5f2",
-        "theme_color": "#f6f5f2",
+        "background_color": "#f3f6f5",
+        "theme_color": "#f3f6f5",
         "categories": ["events", "lifestyle", "travel"],
         "icons": [
             {"src": asset("img/icon-192.png"), "sizes": "192x192", "type": "image/png"},

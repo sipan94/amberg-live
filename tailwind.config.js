@@ -4,48 +4,41 @@ module.exports = {
   darkMode: "class", // .dark on <html>, set by theme-init.js
   theme: {
     extend: {
+      // The same design as the app (mobile/src/theme.ts) – change both together: petrol green for the
+      // header and everything clickable, white blocks on a cool light canvas, and the category
+      // colours at full strength on icon tiles and highlight cards (app/utils/color.py).
       colors: {
-        // Neutrals: warm, softened greys (Amberg sandstone & slate roofs) instead of Tailwind's default stone.
-        // The darkest steps are deliberately not black, so dark mode feels calm rather than harsh.
-        stone: {
-          50: "#f6f5f2",
-          100: "#eeece7",
-          200: "#e1ded7",
-          300: "#cbc6bd",
-          400: "#a39d92",
-          500: "#736d63", // ≥4.5:1 on the light canvas for small hint text
-          600: "#625d55",
-          700: "#4a4640",
-          800: "#34302b",
-          900: "#24211d",
-          950: "#1a1815",
+        gray: {
+          50: "#f3f6f5", // canvas
+          100: "#eaf0ee",
+          200: "#dfe8e6",
+          300: "#cbd7d4",
+          400: "#93a8a3",
+          500: "#566865", // ≥ 4.5:1 on the canvas for small hint text
+          600: "#4a5c59",
+          700: "#334744",
+          800: "#1f2d2a",
+          900: "#16211f", // text; blocks in dark mode
+          950: "#0c1413", // canvas in dark mode
         },
-        // City colours, softened: honey gold instead of signal yellow (Stadtfahne Schwarz – Gold – Schwarz).
-        // 400 = buttons/accents (dark text on top), 700–800 = gold text on light backgrounds (WCAG AA+).
-        gold: {
-          50: "#fdf8ec",
-          100: "#f9edcc",
-          200: "#f2d894",
-          300: "#ecc25e",
-          400: "#e3a92b",
-          500: "#cc8f1c",
-          600: "#a87215",
-          700: "#855815",
-          800: "#6a4616",
-          900: "#573a16",
-          950: "#321f08",
+        brand: {
+          50: "#eefaf7",
+          100: "#d9f0eb",
+          200: "#b5e2d9",
+          300: "#6fd6c5", // links on dark
+          400: "#2fae9c",
+          500: "#0e7c70", // buttons (white text)
+          600: "#0c7267",
+          700: "#0b6a60", // links on light
+          800: "#0b5f56", // page header
+          900: "#0d3b36", // page header in dark mode
+          950: "#07302c",
         },
-        // Warm slate instead of pure flag black (hero, logo mark).
-        flag: "#2a2520",
       },
       fontFamily: {
-        // Self-hosted variable font (app/static/vendor/fonts), system fonts as fallback.
-        sans: ['"Schibsted Grotesk"', "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
-      },
-      boxShadow: {
-        // Soft, diffuse elevation (alpha < 0.08)
-        soft: "0 1px 2px rgba(36, 33, 29, 0.04), 0 2px 8px rgba(36, 33, 29, 0.05)",
-        lift: "0 2px 4px rgba(36, 33, 29, 0.05), 0 8px 24px rgba(36, 33, 29, 0.07)",
+        // The device's own typeface for text; headings use a self-hosted font (app/static/vendor/fonts).
+        sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+        display: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
       },
     },
   },

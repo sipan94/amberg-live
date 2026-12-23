@@ -9,7 +9,7 @@ import { usePull } from "@/lib/query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AdminKind, AdminOverview } from "@/lib/types";
-import { space, useTheme } from "@/theme";
+import { font, space, useTheme } from "@/theme";
 
 export default function AdminScreen() {
   const { user } = useAuth();
@@ -27,7 +27,7 @@ export default function AdminScreen() {
       refreshControl={<RefreshControl {...pull} />}>
       <Stack.Screen options={{ title: t.admin.title }} />
 
-      <Card onPress={() => router.push({ pathname: "/admin/queue", params: { kind: firstPending(d.pending) } })} highlight={pendingTotal > 0}>
+      <Card onPress={() => router.push({ pathname: "/admin/queue", params: { kind: firstPending(d.pending) } })}>
         <View style={{ padding: space.lg, gap: space.sm }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Icon name="check-square" size={20} />
@@ -38,7 +38,7 @@ export default function AdminScreen() {
           {pendingTotal ? (
             <View style={{ flexDirection: "row", gap: space.lg }}>
               {(Object.keys(d.pending) as AdminKind[]).map((k) => (
-                <AppText key={k} variant="small"><AppText variant="small" style={{ fontFamily: "SchibstedGrotesk_700Bold" }}>{d.pending[k]}</AppText> {t.admin.kinds[k]}</AppText>
+                <AppText key={k} variant="small"><AppText variant="small" style={{ fontWeight: font.bold }}>{d.pending[k]}</AppText> {t.admin.kinds[k]}</AppText>
               ))}
             </View>
           ) : null}

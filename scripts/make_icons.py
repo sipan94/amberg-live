@@ -9,12 +9,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "app" / "static" / "img"
 
-# Amberg city colours, softened (see tailwind.config.js)
-SLATE = (42, 37, 32)        # flag  #2a2520
-HONEY = (227, 169, 43)      # gold-400  #e3a92b
-HONEY_LIGHT = (236, 194, 94)  # gold-300
-CREAM = (246, 245, 242)     # stone-50  #f6f5f2
-MUTED = (203, 198, 189)     # stone-300
+SLATE = (42, 37, 32)        # city flag, dark bands  #2a2520
+HONEY = (227, 169, 43)      # city flag, gold band  #e3a92b
+WHITE = (255, 255, 255)
+CANVAS = (243, 246, 245)    # gray-50 (tailwind.config.js)
+INK = (22, 33, 31)          # gray-900
+MUTED = (86, 104, 101)      # gray-500
+PETROL = (11, 95, 86)       # brand-800
 
 
 def flag(draw: ImageDraw.ImageDraw, box: tuple[float, float, float, float], radius: float) -> None:
@@ -31,9 +32,9 @@ def app_icon(size: int, flag_width: float, rounded: bool = True) -> Image.Image:
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     if rounded:
-        draw.rounded_rectangle((0, 0, s - 1, s - 1), radius=int(s * 0.22), fill=CREAM)
+        draw.rounded_rectangle((0, 0, s - 1, s - 1), radius=int(s * 0.22), fill=WHITE)
     else:
-        draw.rectangle((0, 0, s, s), fill=CREAM)
+        draw.rectangle((0, 0, s, s), fill=WHITE)
     w = s * flag_width
     h = w * 0.72
     x0, y0 = (s - w) / 2, (s - h) / 2
@@ -42,22 +43,15 @@ def app_icon(size: int, flag_width: float, rounded: bool = True) -> Image.Image:
 
 
 def og_image() -> Image.Image:
-    """Warm slate card with the flag mark – same mood as the home page hero."""
+    """Preview card for shared links: flag mark, name and question on the petrol header colour."""
     w, h = 1200, 630
-    img = Image.new("RGB", (w, h), SLATE)
+    img = Image.new("RGB", (w, h), PETROL)
     draw = ImageDraw.Draw(img)
-    box = (96, 228, 96 + 168, 228 + 121)
-    flag(draw, box, radius=22)
-    # Fine outline so the dark flag bands stay visible on the dark card
-    draw.rounded_rectangle(box, radius=22, outline=(98, 91, 82), width=3)
-    title = ImageFont.load_default(size=100)
-    sub = ImageFont.load_default(size=44)
-    draw.text((310, 212), "Amberg Live", font=title, fill=CREAM)
-    draw.text((314, 330), "Was ist los in Amberg?", font=sub, fill=MUTED)
-    for x in range(w):  # slim honey band at the bottom, slightly lighter in the middle
-        t = 1 - abs(x / w - 0.5) * 2
-        color = tuple(int(HONEY[i] + (HONEY_LIGHT[i] - HONEY[i]) * t) for i in range(3))
-        draw.line([(x, h - 12), (x, h)], fill=color)
+    draw.rounded_rectangle((60, 60, w - 60, h - 60), radius=48, fill=WHITE)
+    flag(draw, (130, 236, 130 + 176, 236 + 127), radius=24)
+    draw.text((354, 214), "Amberg Live", font=ImageFont.load_default(size=100), fill=INK)
+    draw.text((358, 336), "Was ist los in Amberg?", font=ImageFont.load_default(size=46), fill=MUTED)
+    draw.rounded_rectangle((358, 412, 358 + 120, 412 + 10), radius=5, fill=HONEY)
     return img
 
 

@@ -1,11 +1,13 @@
 """Public pages: visibility rules, filters, recurring events, SEO files, privacy & security headers."""
 import json
 import re
+from datetime import timedelta
 
 from sqlalchemy import select
 
 from app.extensions import db
 from app.models import Category, Event, Status
+from app.utils.timeutils import now_local
 from conftest import BROWSER
 
 
@@ -142,3 +144,36 @@ def test_no_external_resources_in_html(client):
     html = client.get("/", headers=BROWSER).get_data(as_text=True)
     external = re.findall(r'<(?:script|link)[^>]+(?:src|href)="(https?://[^"]+)"', html)
     assert [u for u in external if "localhost" not in u] == []
+
+
+def test_home_agenda_for_a_chosen_day(client, make):
+    org = make.org(make.user())
+    make.event(org, title="Morgen-Konzert", days=1)
+    make.event(org, title="Spaeter-Konzert", days=5)
+    page = client.get("/", headers=BROWSER).get_data(as_text=True)
+    assert "Morgen-Konzert" in page and "Spaeter-Konzert" in page
+
+    day = (now_local() + timedelta(days=3)).date().isoformat()
+    page = client.get(f"/?tag={day}", headers=BROWSER).get_data(as_text=True)
+    assert "Morgen-Konzert" not in page and "Spaeter-Konzert" in page
+    assert "nichts eingetragen" in page  # the chosen day itself is empty
+    for bad in ("2020-01-01", "2999-01-01", "unsinn"):  # falls back to today
+        assert "Morgen-Konzert" in client.get(f"/?tag={bad}", headers=BROWSER).get_data(as_text=True)
+
+
+def test_multi_day_event_is_listed_once_on_home(client, make):
+    make.event(make.org(make.user()), title="Festwoche", days=1, hours=72)
+    page = client.get("/", headers=BROWSER).get_data(as_text=True)
+    assert page.count(">Festwoche</a>") == 2  # highlight card + one agenda row, not one per day
+
+
+def test_text_is_readable_on_category_colours():
+    from app.utils.color import card_tone, tile_tone, white_contrast
+
+    def contrast(tone):
+        a, b = white_contrast(tone["bg"]), white_contrast(tone["ink"])
+        return max(a, b) / min(a, b)
+
+    assert tile_tone("rot") == tile_tone(None) == {"bg": "#566865", "ink": "#ffffff"}
+    for color in ("#b34d6d", "#5e8c4f", "#b98a2e", "#c0683d", "#7b746a", "#ffee00", "#ffffff"):
+        assert contrast(card_tone(color)) >= 4.5 and contrast(tile_tone(color)) >= 3

@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { OFFER_COVER } from "@/components/cards";
 import { Action, InfoRow, LinkText } from "@/components/detail";
 import { ZoomableCover } from "@/components/ImageViewer";
 import { RichText } from "@/components/RichText";
@@ -27,7 +26,7 @@ export default function OfferScreen() {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
       <Stack.Screen options={{ title: "" }} />
-      <ZoomableCover image={image} category={OFFER_COVER} height={230} label={o.title} />
+      <ZoomableCover image={image} height={240} label={o.title} />
       <View style={{ padding: space.lg, gap: space.sm }}>
         {o.is_featured ? <View style={{ flexDirection: "row" }}><Badge kind="tip">{t.badges.tip}</Badge></View> : null}
         <AppText variant="title" accessibilityRole="header">{o.title}</AppText>

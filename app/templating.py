@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from .extensions import db
 from .i18n import t
+from .utils.color import card_tone, tile_tone, vivid
 from .utils.html import sanitize_html, to_plain_text
 from .utils.timeutils import now_local
 
@@ -38,6 +39,14 @@ def day_label(value: date | datetime, today: date | None = None) -> str:
     if day == today + timedelta(days=1):
         return t("dates.tomorrow")
     return date_short(day)
+
+
+def day_title(value: date) -> str:
+    """'Heute', 'Morgen' or 'Samstag, 14. November' – heading above a day's events."""
+    today = now_local().date()
+    if value in (today, today + timedelta(days=1)):
+        return day_label(value, today)
+    return f"{t('dates.weekdays')[value.weekday()]}, {value.day}. {t('dates.months')[value.month - 1]}"
 
 
 def format_when(start: datetime, end: datetime | None = None) -> str:
@@ -109,7 +118,8 @@ def register_templating(app) -> None:
     app.jinja_env.filters.update(
         date_short=date_short, date_long=date_long, date_numeric=date_numeric,
         day_label=day_label, when=format_when, price=format_price,
-        rich=rich_html, plain=to_plain_text,
+        rich=rich_html, plain=to_plain_text, day_title=day_title,
+        vivid=vivid, tile_tone=tile_tone, card_tone=card_tone,
     )
     from .services import seo
 

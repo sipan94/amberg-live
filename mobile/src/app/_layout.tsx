@@ -1,11 +1,5 @@
-import {
-  SchibstedGrotesk_400Regular,
-  SchibstedGrotesk_500Medium,
-  SchibstedGrotesk_600SemiBold,
-  SchibstedGrotesk_700Bold,
-  useFonts,
-} from "@expo-google-fonts/schibsted-grotesk";
 import { Feather, FontAwesome } from "@expo/vector-icons";
+import { BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, useFonts } from "@expo-google-fonts/bricolage-grotesque";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import * as Notifications from "expo-notifications";
 import { ErrorBoundaryProps, router, Stack } from "expo-router";
@@ -21,7 +15,7 @@ import { t } from "@/i18n/de";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { FavoritesProvider } from "@/lib/favorites";
 import { persistOptions, queryClient } from "@/lib/query";
-import { font, loadThemeMode, space, useTheme } from "@/theme";
+import { display, loadThemeMode, space, useTheme } from "@/theme";
 
 /** A link straight into an event still gets a back button to the start screen. */
 export const unstable_settings = { anchor: "(tabs)" };
@@ -45,10 +39,8 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    SchibstedGrotesk_400Regular,
-    SchibstedGrotesk_500Medium,
-    SchibstedGrotesk_600SemiBold,
-    SchibstedGrotesk_700Bold,
+    BricolageGrotesque_600SemiBold,
+    BricolageGrotesque_700Bold,
     ...Feather.font,
     ...FontAwesome.font,
   });
@@ -62,7 +54,7 @@ export default function RootLayout() {
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <AuthProvider>
         <FavoritesProvider>
-          {/* A missing font must not keep the app on the splash screen. */}
+          {/* A missing icon font must not keep the app on the splash screen. */}
           <Navigator assetsReady={(fontsLoaded || !!fontError) && themeReady} />
         </FavoritesProvider>
       </AuthProvider>
@@ -94,8 +86,7 @@ function Navigator({ assetsReady }: { assetsReady: boolean }) {
           headerStyle: { backgroundColor: theme.bg },
           headerTintColor: theme.text,
           headerShadowVisible: false,
-          headerTitleStyle: { fontFamily: font.semibold },
-          headerBackTitleStyle: { fontFamily: font.regular },
+          headerTitleStyle: { fontFamily: display.semibold },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t.tabs.home }} />

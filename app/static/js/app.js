@@ -72,18 +72,18 @@
         box.replaceChildren();
         empty.hidden = items.length > 0;
         items.forEach(function (item) {
-          var card = el("article", "relative flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm dark:border-stone-800 dark:bg-stone-900" + (item.past ? " opacity-60" : ""));
-          var dot = el("span", "size-3 shrink-0 rounded-full");
+          var card = el("article", "row" + (item.past ? " opacity-60" : ""));
+          var dot = el("span", "dot");
           dot.style.background = item.color;
           var body = el("div", "min-w-0 flex-1");
-          var title = el("h2", "font-bold leading-snug");
-          var link = el("a", "after:absolute after:inset-0 hover:underline", item.title);
+          var title = el("h2", "font-semibold leading-snug");
+          var link = el("a", "no-underline after:absolute after:inset-0", item.title);
           link.href = item.url;
           title.appendChild(link);
-          var meta = el("p", "text-sm text-stone-600 dark:text-stone-400",
+          var meta = el("p", "text-sm text-gray-600 dark:text-gray-400",
             (item.past ? box.dataset.labelPast + " · " : "") + item.when + (item.location ? " · " + item.location : ""));
           body.append(title, meta);
-          var remove = el("button", "relative z-10 inline-flex size-11 items-center justify-center rounded-full text-rose-600 hover:bg-stone-100 dark:hover:bg-stone-800", "✕");
+          var remove = el("button", "relative z-10 inline-flex size-11 items-center justify-center rounded-full text-rose-600 hover:bg-gray-100 dark:hover:bg-gray-800", "✕");
           remove.type = "button";
           remove.dataset.fav = item.slug;
           remove.setAttribute("aria-label", box.dataset.labelRemove);
@@ -92,6 +92,14 @@
         });
       })
       .catch(function () { box.replaceChildren(); empty.hidden = false; });
+  }
+
+  // ---- Day strip on the start page: bring the chosen day into view -----------
+  var day = document.querySelector("[data-days] [aria-current]");
+  if (day) {
+    var strip = day.closest("[data-days]");
+    // Whole weeks: the strip starts on a Monday, so it should also stop on one.
+    strip.scrollLeft = Math.floor(day.offsetLeft / strip.clientWidth) * strip.clientWidth;
   }
 
   // ---- Copy link & native share --------------------------------------------

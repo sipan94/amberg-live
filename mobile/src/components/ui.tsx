@@ -7,7 +7,8 @@ import Animated from "react-native-reanimated";
 
 import { t } from "@/i18n/de";
 import { ApiError } from "@/lib/api";
-import { font, radius, space, Theme, useTheme } from "@/theme";
+import type { Tone } from "@/lib/color";
+import { display, font, radius, space, Theme, useTheme } from "@/theme";
 
 type IconName = ComponentProps<typeof Feather>["name"];
 
@@ -27,7 +28,7 @@ export function Icon({ name, size = 18, color }: { name: IconName; size?: number
   return <Feather name={name} size={size} color={color ?? theme.text} />;
 }
 
-type Variant = "title" | "heading" | "body" | "small" | "label";
+type Variant = "title" | "heading" | "row" | "body" | "small" | "label";
 
 export function AppText({ variant = "body", muted, style, ...rest }: TextProps & { variant?: Variant; muted?: boolean }) {
   const theme = useTheme();
@@ -41,11 +42,12 @@ export function AppText({ variant = "body", muted, style, ...rest }: TextProps &
 }
 
 const textStyles = StyleSheet.create({
-  title: { fontFamily: font.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
-  heading: { fontFamily: font.semibold, fontSize: 19, lineHeight: 25, letterSpacing: -0.2 },
-  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 23 },
-  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 19 },
-  label: { fontFamily: font.medium, fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
+  title: { fontFamily: display.bold, fontSize: 32, lineHeight: 37, letterSpacing: -0.6 },
+  heading: { fontFamily: display.semibold, fontSize: 21, lineHeight: 26, letterSpacing: -0.3 },
+  row: { fontFamily: display.semibold, fontSize: 17, lineHeight: 22 },
+  body: { fontWeight: font.regular, fontSize: 16, lineHeight: 23 },
+  small: { fontWeight: font.regular, fontSize: 14, lineHeight: 19 },
+  label: { fontWeight: font.medium, fontSize: 12, lineHeight: 16 },
 });
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -66,11 +68,11 @@ export function PressableScale({ style, to = 0.98, ...rest }: Omit<PressableProp
   );
 }
 
-export function Card({ children, highlight, style, onPress, label }: {
-  children: ReactNode; highlight?: boolean; style?: ViewStyle; onPress?: () => void; label?: string;
+export function Card({ children, style, onPress, label }: {
+  children: ReactNode; style?: ViewStyle; onPress?: () => void; label?: string;
 }) {
   const theme = useTheme();
-  const base = [cardStyle(theme, highlight), style];
+  const base = [cardStyle(theme), style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
     <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={base}>
@@ -79,15 +81,24 @@ export function Card({ children, highlight, style, onPress, label }: {
   );
 }
 
-function cardStyle(theme: Theme, highlight?: boolean): ViewStyle {
-  return {
-    backgroundColor: highlight ? theme.highlightBg : theme.card,
-    borderColor: highlight ? theme.highlightBorder : theme.cardBorder,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderRadius: radius.lg,
-    overflow: "hidden",
-    ...(theme.dark ? {} : { shadowColor: "#24211d", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }),
-  };
+function cardStyle(theme: Theme): ViewStyle {
+  return { backgroundColor: theme.card, borderRadius: radius.lg, overflow: "hidden" };
+}
+
+/** A tappable row inside a white block: tints while pressed, no shrinking (that would open gaps). */
+export function PressableRow({ style, ...rest }: Omit<PressableProps, "style"> & { style?: ViewStyle }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      {...rest}
+      style={({ pressed }) => [
+        { flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.md },
+        style,
+        pressed && { backgroundColor: theme.cardBorder },
+      ]}
+    />
+  );
 }
 
 type BadgeKind = "tip" | "premium" | "neutral" | "now" | "danger";
@@ -95,14 +106,14 @@ type BadgeKind = "tip" | "premium" | "neutral" | "now" | "danger";
 export function Badge({ kind, children }: { kind: BadgeKind; children: ReactNode }) {
   const theme = useTheme();
   const colors: Record<BadgeKind, { bg: string; fg: string }> = theme.dark
-    ? { tip: { bg: "rgba(227,169,43,0.2)", fg: "#f9edcc" }, premium: { bg: "#f2d894", fg: "#1a1815" },
-        neutral: { bg: "#34302b", fg: "#cbc6bd" }, now: { bg: "rgba(123,197,138,0.18)", fg: "#b9e3c1" }, danger: { bg: "rgba(249,112,102,0.16)", fg: "#fda29b" } }
-    : { tip: { bg: "#f2d894", fg: "#321f08" }, premium: { bg: "#2a2520", fg: "#f2d894" },
-        neutral: { bg: "#eeece7", fg: "#4a4640" }, now: { bg: "#e3f1e5", fg: "#2f6b3a" }, danger: { bg: "#fdecea", fg: "#b42318" } };
+    ? { tip: { bg: "#3a2f12", fg: "#ffd479" }, premium: { bg: "#143d37", fg: "#b5e2d9" },
+        neutral: { bg: "#1f2d2a", fg: "#cbdad6" }, now: { bg: "#17342a", fg: "#7ed3a4" }, danger: { bg: "#3a1f24", fg: "#ff9a9d" } }
+    : { tip: { bg: "#fff0cc", fg: "#6b4700" }, premium: { bg: "#d9f0eb", fg: "#0b4f48" },
+        neutral: { bg: "#eaf0ee", fg: "#334744" }, now: { bg: "#e3f4ea", fg: "#17613c" }, danger: { bg: "#fdebec", fg: "#a11d24" } };
   const c = colors[kind];
   return (
-    <View style={{ backgroundColor: c.bg, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
-      <Text style={{ color: c.fg, fontFamily: font.medium, fontSize: 12, lineHeight: 16 }}>{children}</Text>
+    <View style={{ backgroundColor: c.bg, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
+      <Text style={{ color: c.fg, fontWeight: font.medium, fontSize: 12, lineHeight: 16 }}>{children}</Text>
     </View>
   );
 }
@@ -117,7 +128,7 @@ export function Section({ title, action, onAction, children }: {
         <AppText variant="heading" accessibilityRole="header">{title}</AppText>
         {action && onAction ? (
           <Pressable onPress={onAction} hitSlop={12} accessibilityRole="link">
-            <Text style={{ color: theme.accentText, fontFamily: font.medium, fontSize: 15 }}>{action}</Text>
+            <Text style={{ color: theme.accentText, fontWeight: font.medium, fontSize: 15 }}>{action}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -179,8 +190,8 @@ export function Button({ title, label, onPress, kind = "primary", disabled, load
       accessibilityLabel={label}
       accessibilityState={{ disabled: disabled || loading }}
       style={{
-        backgroundColor: primary ? theme.accent : theme.card,
-        borderColor: primary ? theme.accent : theme.cardBorder,
+        backgroundColor: primary ? theme.accent : theme.chipActiveBg,
+        borderColor: primary ? theme.accent : theme.chipActiveBg,
         borderWidth: 1,
         borderRadius: radius.md,
         paddingVertical: 12,
@@ -192,9 +203,9 @@ export function Button({ title, label, onPress, kind = "primary", disabled, load
       }}
     >
       {loading ? (
-        <ActivityIndicator color={primary ? "#1a1815" : theme.text} />
+        <ActivityIndicator color={primary ? theme.onAccent : theme.accentText} />
       ) : (
-        <Text style={{ color: primary ? "#1a1815" : theme.text, fontFamily: font.semibold, fontSize: 16 }}>{title}</Text>
+        <Text style={{ color: primary ? theme.onAccent : theme.accentText, fontWeight: font.semibold, fontSize: 16 }}>{title}</Text>
       )}
     </PressableScale>
   );
@@ -204,4 +215,13 @@ export function Button({ title, label, onPress, kind = "primary", disabled, load
 export function StatusBadge({ status, label }: { status: string; label: string }) {
   const kind: BadgeKind = status === "approved" ? "now" : status === "rejected" ? "danger" : "tip";
   return <Badge kind={kind}>{label}</Badge>;
+}
+
+/** Category icon on its colour – what makes a list recognisable at a glance. */
+export function IconTile({ icon, tone, size = 44 }: { icon: IconName; tone: Tone; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.3, alignItems: "center", justifyContent: "center", backgroundColor: tone.bg }}>
+      <Icon name={icon} size={Math.round(size * 0.48)} color={tone.ink} />
+    </View>
+  );
 }

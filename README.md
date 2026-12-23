@@ -4,7 +4,7 @@ Lokaler Guide für Amberg (Oberpfalz): **Veranstaltungen, Angebote, Geschäfte &
 am Wochenende und demnächst. Geschäfte und Vereine tragen ihre Termine selbst ein, der Admin
 prüft alles vor der Veröffentlichung.
 
-- Mobile-first, installierbar als App (PWA), Dunkelmodus, in den Stadtfarben Schwarz–Gold
+- Mobile-first, installierbar als App (PWA), Dunkelmodus, klares Design wie in der App
 - Datenschutzfreundlich: kein Cookie für Besucher, keine Google-Dienste, keine CDNs, Karte erst nach Klick
 - Flask · SQLAlchemy · SQLite (Entwicklung) / PostgreSQL (Produktion) · Tailwind · Leaflet/OpenStreetMap
 
@@ -89,8 +89,12 @@ npm run watch:css    # CSS beim Bearbeiten automatisch neu bauen
 python scripts/make_icons.py   # App-Icons und Teilen-Bild neu erzeugen
 ```
 
-- **Farben:** `tailwind.config.js` → `gold` (Akzent, Flaggen-Gold) und `flag` (Schwarz). Stadtfarben laut
-  Satzung der Stadt Amberg: Schwarz – Gold – Schwarz. Das **Stadtwappen** wird bewusst nicht verwendet
+- **Farben:** `tailwind.config.js` → `gray` (Flächen, Text) und `brand` (Petrolgrün für Kopfbereich und alles Anklickbare). Dieselben
+  Farben hat die App (`mobile/src/theme.ts`) – bitte immer beide ändern.
+- **Bausteine:** `.card` (weißer Block), `.rows` + `.row` (Liste im Block), `.tile` (Kategorie-Symbol) in `app/static/src/app.css`.
+- **Kategorie-Farben** werden automatisch kräftiger und lesbar gemacht (`app/utils/color.py`, in der App `src/lib/color.ts`).
+- **Schrift:** Überschriften in Bricolage Grotesque (selbst gehostet), Text in der Systemschrift.
+- Die Stadtfarben Schwarz – Gold – Schwarz stehen nur noch im Logo. Das **Stadtwappen** wird bewusst nicht verwendet
   (Nutzung durch Dritte braucht eine Genehmigung der Stadt, § 4 der Satzung).
 - Tailwind ist absichtlich **v3**: v4 bringt eine native Datei mit, die strenge Windows-Richtlinien (Smart App Control) blockieren.
 
@@ -172,4 +176,4 @@ Webhooks rufen dort `set_premium()` / `clear_premium()` auf, der Rest der App bl
 - Merkliste, Hell/Dunkel und Karten-Zustimmung im `localStorage` des Geräts (vom Nutzer ausgelöst, § 25 Abs. 2 TDDDG)
 - Statistik: anonyme Tageszähler ohne IP/Cookie; Bots werden nicht gezählt
 - OpenStreetMap-Kacheln erst nach Klick auf „Karte laden“; Geokodierung läuft über den Server
-- Alles selbst gehostet (Schrift = Systemschrift, Leaflet lokal)
+- Alles selbst gehostet (Überschriften-Schrift, Leaflet lokal)

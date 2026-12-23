@@ -1,19 +1,21 @@
 /** Termine: list, calendar and map – one set of filters for all three (like the website). */
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { router, useLocalSearchParams, useScrollToTop } from "expo-router";
+import { useLocalSearchParams, useScrollToTop } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { EventCard, EventRow } from "@/components/cards";
+import { Dot, EventGroup, EventRow, openEvent } from "@/components/cards";
 import { Chip, ChipRow, SearchField, Segmented } from "@/components/controls";
 import { EventMap } from "@/components/EventMap";
 import { DateTimeField } from "@/components/form";
 import { ListSkeleton } from "@/components/Skeleton";
 import { AppText, EmptyState, ErrorState, Icon, Loading } from "@/components/ui";
+import { dayTitle } from "@/components/WeekStrip";
 import { t } from "@/i18n/de";
 import { api } from "@/lib/api";
 import { usePull } from "@/lib/query";
+import { berlinDate } from "@/lib/time";
 import type { CalendarData, EventsPage, MapData, Meta, Occurrence } from "@/lib/types";
 import { font, radius, space, useTheme } from "@/theme";
 
@@ -21,7 +23,7 @@ type View3 = "list" | "calendar" | "map";
 type Filters = { zeitraum: string; kategorie: string; preis: string; q: string; von: string; bis: string };
 const NO_FILTERS: Filters = { zeitraum: "alle", kategorie: "", preis: "", q: "", von: "", bis: "" };
 
-const openEvent = (slug: string) => router.push({ pathname: "/events/[slug]", params: { slug } });
+const openSlug = (slug: string) => openEvent({ slug });
 
 export default function EventsScreen() {
   const insets = useSafeAreaInsets();
@@ -91,7 +93,7 @@ export default function EventsScreen() {
         <ChipRow>
           <Chip label={t.events.allCategories} active={!filters.kategorie} onPress={() => set({ kategorie: "" })} />
           {(meta.data?.categories ?? []).map((c) => (
-            <Chip key={c.slug} label={c.name} active={filters.kategorie === c.slug} onPress={() => set({ kategorie: filters.kategorie === c.slug ? "" : c.slug })} />
+            <Chip key={c.slug} label={c.name} icon={<Dot category={c} size={9} />} active={filters.kategorie === c.slug} onPress={() => set({ kategorie: filters.kategorie === c.slug ? "" : c.slug })} />
           ))}
           {(meta.data?.prices ?? []).filter((p) => p.value).map((p) => (
             <Chip key={p.value} label={p.label} active={filters.preis === p.value} onPress={() => set({ preis: filters.preis === p.value ? "" : p.value })} />
@@ -108,7 +110,7 @@ export default function EventsScreen() {
 
 // ---- list -----------------------------------------------------------------------------------
 
-type Row = { type: "tips"; items: Occurrence[] } | { type: "day"; key: string; label: string } | { type: "event"; key: string; item: Occurrence };
+type Row = { type: "tips"; items: Occurrence[] } | { type: "day"; key: string; label: string } | { type: "event"; key: string; item: Occurrence; day: string; first: boolean; last: boolean };
 
 function EventList({ filters, onReset }: { filters: Filters; onReset?: () => void }) {
   const scroll = useRef<FlatList<Row>>(null);
@@ -132,14 +134,22 @@ function EventList({ filters, onReset }: { filters: Filters; onReset?: () => voi
     const out: Row[] = [];
     const tips = q.data.pages[0]?.tips ?? [];
     if (tips.length) out.push({ type: "tips", items: tips });
+    const today = berlinDate();
     let lastDay = "";
     for (const page of q.data.pages) {
       for (const day of page.days) {
-        if (day.date !== lastDay) {
-          out.push({ type: "day", key: `d-${day.date}`, label: day.label });
-          lastDay = day.date;
+        // Started earlier and still running: one common block instead of a date in the past.
+        const heading = day.date < today ? "now" : day.date;
+        if (heading !== lastDay) {
+          out.push({ type: "day", key: `d-${heading}`, label: heading === "now" ? t.badges.now : dayTitle(day.date, today) });
+          lastDay = heading;
         }
-        for (const item of day.items) out.push({ type: "event", key: `${item.id}-${item.start}`, item });
+        for (const item of day.items) {
+          const before = out[out.length - 1];
+          const first = before?.type !== "event";
+          if (!first && before?.type === "event") before.last = false;
+          out.push({ type: "event", key: `${item.id}-${item.start}`, item, day: heading === "now" ? today : day.date, first, last: true });
+        }
       }
     }
     return out;
@@ -157,7 +167,7 @@ function EventList({ filters, onReset }: { filters: Filters; onReset?: () => voi
       style={{ opacity: q.isPlaceholderData ? 0.5 : 1 }}
       data={rows}
       keyExtractor={(r) => (r.type === "tips" ? "tips" : r.key)}
-      contentContainerStyle={{ paddingBottom: space.xxl, gap: space.sm }}
+      contentContainerStyle={{ paddingBottom: space.xxl }}
       onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
       onEndReachedThreshold={0.6}
       refreshControl={<RefreshControl {...pull} />}
@@ -168,22 +178,15 @@ function EventList({ filters, onReset }: { filters: Filters; onReset?: () => voi
         if (r.type === "tips") {
           return (
             <View style={{ gap: space.sm, marginBottom: space.sm }}>
-              <AppText variant="heading" style={{ paddingHorizontal: space.lg, marginTop: space.sm }}>{t.events.topTips}</AppText>
-              <FlatList
-                horizontal
-                data={r.items}
-                keyExtractor={(e) => `tip-${e.id}`}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md }}
-                renderItem={({ item: e }) => <EventCard item={e} width={260} onPress={() => openEvent(e.slug)} />}
-              />
+              <AppText variant="heading" style={{ paddingHorizontal: space.lg + space.xs, marginTop: space.md }}>{t.events.topTips}</AppText>
+              <EventGroup items={r.items} showDate />
             </View>
           );
         }
         if (r.type === "day") {
-          return <AppText variant="heading" style={{ paddingHorizontal: space.lg, marginTop: space.md, fontSize: 16 }}>{r.label}</AppText>;
+          return <AppText variant="heading" accessibilityRole="header" style={{ paddingHorizontal: space.lg + space.xs, marginTop: space.xl, marginBottom: space.sm }}>{r.label}</AppText>;
         }
-        return <EventRow item={r.item} onPress={() => openEvent(r.item.slug)} />;
+        return <EventRow item={r.item} day={r.day} first={r.first} last={r.last} />;
       }}
     />
   );
@@ -222,7 +225,7 @@ function MonthCalendar({ filters }: { filters: Filters }) {
       </View>
       <View style={{ flexDirection: "row", paddingHorizontal: space.md }}>
         {c.weekdays.map((w) => (
-          <Text key={w} style={{ flex: 1, textAlign: "center", fontFamily: font.medium, fontSize: 12, color: theme.textMuted, paddingVertical: 4 }}>{w}</Text>
+          <Text key={w} style={{ flex: 1, textAlign: "center", fontWeight: font.medium, fontSize: 12, color: theme.textMuted, paddingVertical: 4 }}>{w}</Text>
         ))}
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", paddingHorizontal: space.md }}>
@@ -244,13 +247,13 @@ function MonthCalendar({ filters }: { filters: Filters }) {
               <View style={{
                 flex: 1, borderRadius: radius.md, alignItems: "center", justifyContent: "center", gap: 3,
                 backgroundColor: isSel ? theme.accent : count ? theme.card : "transparent",
-                borderWidth: isToday && !isSel ? 1.5 : count && !isSel ? 1 : 0,
-                borderColor: isToday ? theme.accent : theme.cardBorder,
+                borderWidth: isToday && !isSel ? 1.5 : 0,
+                borderColor: theme.accent,
               }}>
-                <Text style={{ fontFamily: count ? font.semibold : font.regular, fontSize: 15, color: isSel ? "#1a1815" : past ? theme.textMuted : theme.text }}>
+                <Text style={{ fontWeight: count ? font.semibold : font.regular, fontSize: 15, color: isSel ? theme.onAccent : past ? theme.textMuted : theme.text }}>
                   {Number(d.slice(8))}
                 </Text>
-                {count ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: isSel ? "#1a1815" : theme.accentText }} /> : null}
+                {count ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: isSel ? theme.onAccent : theme.accentText }} /> : null}
               </View>
             </Pressable>
           );
@@ -259,7 +262,7 @@ function MonthCalendar({ filters }: { filters: Filters }) {
       <View style={{ gap: space.sm, marginTop: space.lg }}>
         {day ? (
           dayItems.length ? (
-            dayItems.map((e) => <EventRow key={`${e.id}-${e.start}`} item={e} onPress={() => openEvent(e.slug)} />)
+            <EventGroup items={dayItems} day={day} />
           ) : (
             <AppText muted style={{ paddingHorizontal: space.lg }}>{t.events.noEventsDay}</AppText>
           )
@@ -273,7 +276,7 @@ function NavButton({ icon, label, onPress }: { icon: "chevron-left" | "chevron-r
   const theme = useTheme();
   return (
     <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={label}
-      style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
+      style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: theme.card }}>
       <Icon name={icon} size={20} />
     </Pressable>
   );
@@ -292,7 +295,7 @@ function MapView({ filters }: { filters: Filters }) {
   return (
     <View style={{ flex: 1, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.sm }}>
       {q.data.missing ? <AppText variant="small" muted>{t.events.mapMissing(q.data.missing)}</AppText> : null}
-      <EventMap markers={q.data.markers} center={q.data.center} tilesUrl={q.data.tiles.url} onOpen={openEvent} />
+      <EventMap markers={q.data.markers} center={q.data.center} tilesUrl={q.data.tiles.url} onOpen={openSlug} />
     </View>
   );
 }

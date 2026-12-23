@@ -1,101 +1,151 @@
-/** Event and offer cards – same content and badges as the website's cards. */
+/** Events and offers as rows of a list – grouped in one white block, like a calendar app. */
 import { Image } from "expo-image";
-import { View } from "react-native";
+import { router } from "expo-router";
+import { View, ViewStyle } from "react-native";
 
 import { t } from "@/i18n/de";
+import { cardTone, tileTone } from "@/lib/color";
 import { useFavorites } from "@/lib/favorites";
+import { berlinDate } from "@/lib/time";
 import type { Category, ImageRef, Occurrence, Offer } from "@/lib/types";
-import { font, space, tint, useTheme } from "@/theme";
+import { font, radius, space, Theme, useTheme } from "@/theme";
 import { HeartIcon } from "./Heart";
-import { AppText, Badge, Card, categoryIcon, Icon } from "./ui";
+import { AppText, Badge, categoryIcon, Icon, IconTile, PressableRow, PressableScale } from "./ui";
 
-/** Photo, or a soft cover in the category colour for entries without one (like `.cover` on the web). */
-export function Cover({ image, category, height }: { image: ImageRef; category?: Category | null; height: number | "100%" }) {
+export const openEvent = (e: { slug: string }) => router.push({ pathname: "/events/[slug]", params: { slug: e.slug } });
+export const openOffer = (o: { slug: string }) => router.push({ pathname: "/offers/[slug]", params: { slug: o.slug } });
+
+/** The coloured dot that stands for a category everywhere in the app. */
+export function Dot({ category, size = 11 }: { category?: Category | null; size?: number }) {
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tileTone(category?.color).bg }} />;
+}
+
+/** Position in a block decides about round corners and the dividing line. */
+function blockStyle(theme: Theme, first: boolean, last: boolean): ViewStyle {
+  return {
+    backgroundColor: theme.card, marginHorizontal: space.lg, overflow: "hidden",
+    borderTopLeftRadius: first ? radius.lg : 0, borderTopRightRadius: first ? radius.lg : 0,
+    borderBottomLeftRadius: last ? radius.lg : 0, borderBottomRightRadius: last ? radius.lg : 0,
+  };
+}
+
+function Divider({ inset }: { inset: number }) {
   const theme = useTheme();
-  if (image) {
-    return (
-      <Image
-        source={{ uri: image.small }}
-        style={{ width: "100%", height }}
-        contentFit="cover"
-        transition={150}
-        accessibilityIgnoresInvertColors
-      />
-    );
-  }
-  const color = category?.color || "#736d63";
+  return <View style={{ position: "absolute", top: 0, right: 0, left: inset, height: 1, backgroundColor: theme.cardBorder }} />;
+}
+
+function Thumb({ image }: { image: ImageRef }) {
+  if (!image) return null;
+  return <Image source={{ uri: image.small }} style={{ width: 52, height: 52, borderRadius: radius.sm }} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />;
+}
+
+type Position = { first?: boolean; last?: boolean };
+
+/**
+ * One event. Under a day heading the time stands on the right; with `showDate` (lists without
+ * day headings) the full date is part of the text instead.
+ */
+export function EventRow({ item, first = true, last = true, day, showDate, onPress }: Position & {
+  item: Occurrence; day?: string; showDate?: boolean; onPress?: () => void;
+}) {
+  const theme = useTheme();
+  const saved = useFavorites().isFavorite(item.slug);
+  const startsToday = !day || item.start.startsWith(day);
+  const running = item.ongoing && (!day || day === berlinDate()); // "now" only under today
+  const time = running ? t.events.now : startsToday ? item.start.slice(11, 16) : t.events.allDay;
+  const spoken = [item.title, item.when, item.location_name, item.price, item.ongoing && t.badges.now, saved && t.favorites.saved].filter(Boolean).join(", ");
   return (
-    <View style={{ height, alignItems: "center", justifyContent: "center", backgroundColor: tint(color, theme.dark ? 0.16 : 0.09, theme.dark ? "#24211d" : "#fbfaf8") }}>
-      <Icon name={categoryIcon(category?.icon)} size={typeof height === "number" ? Math.round(height / 3.2) : 32} color={color} />
+    <View style={blockStyle(theme, first, last)}>
+      <PressableRow onPress={onPress ?? (() => openEvent(item))} accessibilityLabel={spoken} style={{ minHeight: 72, gap: space.md }}>
+        <IconTile icon={categoryIcon(item.category?.icon)} tone={tileTone(item.category?.color)} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="row" numberOfLines={2}>{item.title}</AppText>
+          {showDate ? <AppText variant="small" numberOfLines={1} style={{ color: item.ongoing ? theme.now : theme.textSoft }}>{item.when}</AppText> : null}
+          <AppText variant="small" muted numberOfLines={1}>{item.location_name}{item.is_free ? ` · ${t.badges.free}` : ""}</AppText>
+          {item.is_featured || item.is_premium ? (
+            <View style={{ flexDirection: "row", gap: 6, marginTop: 3 }}>
+              {item.is_featured ? <Badge kind="tip">{t.badges.tip}</Badge> : null}
+              {item.is_premium ? <Badge kind="premium">{t.badges.premium}</Badge> : null}
+            </View>
+          ) : null}
+        </View>
+        <Thumb image={item.image} />
+        {saved ? <HeartIcon filled size={14} /> : null}
+        {showDate ? <Icon name="chevron-right" size={18} color={theme.textFaint} /> : (
+          <AppText style={{ fontWeight: running ? font.semibold : font.regular, color: running ? theme.now : theme.textSoft, fontVariant: ["tabular-nums"] }}>{time}</AppText>
+        )}
+      </PressableRow>
+      {first ? null : <Divider inset={space.lg + 44 + space.md} />}
     </View>
   );
 }
 
-/** Wide card for horizontal rows on the start screen. */
-export function EventCard({ item, onPress, width }: { item: Occurrence; onPress: () => void; width?: number }) {
-  const saved = useFavorites().isFavorite(item.slug);
+export function EventGroup({ items, day, showDate }: { items: Occurrence[]; day?: string; showDate?: boolean }) {
   return (
-    <Card highlight={item.is_highlight} onPress={onPress} label={spoken(item, saved)} style={width ? { width } : undefined}>
-      <Cover image={item.image} category={item.category} height={width ? Math.round(width * 0.5) : 150} />
-      <View style={{ padding: space.md, gap: 4 }}>
-        <Badges item={item} saved={saved} />
-        <AppText variant="label" muted>{item.when}</AppText>
-        <AppText variant="heading" numberOfLines={2} style={{ fontSize: 17, lineHeight: 22 }}>{item.title}</AppText>
-        <AppText variant="small" muted numberOfLines={1}>{item.location_name}</AppText>
-      </View>
-    </Card>
+    <View>
+      {items.map((e, i) => <EventRow key={`${e.id}-${e.start}`} item={e} day={day} showDate={showDate} first={i === 0} last={i === items.length - 1} />)}
+    </View>
   );
 }
 
-/** Compact row for lists (thumbnail left). */
-export function EventRow({ item, onPress }: { item: Occurrence; onPress: () => void }) {
-  const saved = useFavorites().isFavorite(item.slug);
+export function OfferRow({ item, first = true, last = true }: Position & { item: Offer }) {
+  const theme = useTheme();
+  const image = item.image ?? item.organization.logo;
   return (
-    <Card highlight={item.is_highlight} onPress={onPress} label={spoken(item, saved)} style={{ marginHorizontal: space.lg }}>
-      <View style={{ flexDirection: "row" }}>
-        <View style={{ width: 96, minHeight: 104 }}>
-          <Cover image={item.image} category={item.category} height={"100%"} />
+    <View style={blockStyle(theme, first, last)}>
+      <PressableRow onPress={() => openOffer(item)} accessibilityLabel={[item.title, item.organization.name, item.validity].join(", ")} style={{ minHeight: 72, gap: space.md }}>
+        {image ? <Thumb image={image} /> : (
+          <IconTile icon="tag" tone={{ bg: theme.accent, ink: theme.onAccent }} />
+        )}
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="row" numberOfLines={2}>{item.title}</AppText>
+          <AppText variant="small" muted numberOfLines={1}>{item.organization.name}</AppText>
+          <AppText variant="small" muted numberOfLines={1}>{item.validity}</AppText>
+          {item.is_featured ? <View style={{ flexDirection: "row", marginTop: 3 }}><Badge kind="tip">{t.badges.tip}</Badge></View> : null}
         </View>
-        <View style={{ flex: 1, padding: space.md, gap: 3, justifyContent: "center" }}>
-          <Badges item={item} saved={saved} />
-          <AppText variant="label" muted>{item.when}</AppText>
-          <AppText variant="body" numberOfLines={2} style={{ fontFamily: font.semibold }}>{item.title}</AppText>
-          <AppText variant="small" muted numberOfLines={1}>{item.location_name} · {item.price}</AppText>
-        </View>
-      </View>
-    </Card>
+        <Icon name="chevron-right" size={18} color={theme.textFaint} />
+      </PressableRow>
+      {first ? null : <Divider inset={space.lg + 44 + space.md} />}
+    </View>
   );
 }
 
-/** What a screen reader says for the whole card, in a sensible order. */
-function spoken(item: Occurrence, saved: boolean) {
-  return [item.title, item.when, item.location_name, item.price, item.ongoing && t.badges.now, saved && t.favorites.saved].filter(Boolean).join(", ");
+export function OfferGroup({ items }: { items: Offer[] }) {
+  return <View>{items.map((o, i) => <OfferRow key={o.id} item={o} first={i === 0} last={i === items.length - 1} />)}</View>;
 }
 
-function Badges({ item, saved }: { item: Occurrence; saved: boolean }) {
-  const badges = [
-    saved && <HeartIcon key="saved" filled size={14} />,
-    item.ongoing && <Badge key="now" kind="now">{t.badges.now}</Badge>,
-    item.is_featured && <Badge key="tip" kind="tip">{t.badges.tip}</Badge>,
-    item.is_premium && <Badge key="premium" kind="premium">{t.badges.premium}</Badge>,
-    item.is_free && <Badge key="free" kind="neutral">{t.badges.free}</Badge>,
-  ].filter(Boolean);
-  if (!badges.length) return null;
-  return <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 2 }}>{badges}</View>;
-}
-
-/** Offers without a photo: a gold tag, like the offer badge colour on the website. */
-export const OFFER_COVER: Category = { id: 0, name: "", slug: "", icon: "tag", color: "#a87215" };
-
-export function OfferCard({ item, onPress, width }: { item: Offer; onPress: () => void; width?: number }) {
+/** Large coloured card for the highlights on the start screen: photo, or the category's colour and icon. */
+export function HighlightCard({ item, width }: { item: Occurrence; width: number }) {
+  const saved = useFavorites().isFavorite(item.slug);
+  const label = item.is_featured ? t.badges.tip : item.is_premium ? t.badges.premium : null;
+  const tone = cardTone(item.category?.color);
+  const ink = item.image ? "#ffffff" : tone.ink;
   return (
-    <Card highlight={item.is_featured} onPress={onPress} style={width ? { width } : undefined}>
-      <Cover image={item.image ?? item.organization.logo} category={OFFER_COVER} height={width ? Math.round(width * 0.5) : 140} />
-      <View style={{ padding: space.md, gap: 4 }}>
-        <AppText variant="label" muted numberOfLines={1}>{item.organization.name}</AppText>
-        <AppText variant="heading" numberOfLines={2} style={{ fontSize: 17, lineHeight: 22 }}>{item.title}</AppText>
-        <AppText variant="small" muted numberOfLines={1}>{item.validity}</AppText>
+    <PressableScale onPress={() => openEvent(item)} accessibilityRole="button"
+      accessibilityLabel={[label, item.title, item.when, item.location_name].filter(Boolean).join(", ")}
+      style={{ width, height: 196, borderRadius: 22, overflow: "hidden", backgroundColor: tone.bg, justifyContent: "space-between" }}>
+      {item.image ? <Image source={{ uri: item.image.url }} style={{ position: "absolute", width: "100%", height: "100%" }} contentFit="cover" transition={150} /> : (
+        <View style={{ position: "absolute", right: -14, top: 10, opacity: 0.22 }}><Icon name={categoryIcon(item.category?.icon)} size={124} color={ink} /></View>
+      )}
+      <View style={{ flexDirection: "row", gap: 6, padding: space.md }}>
+        <Pill text={item.ongoing ? t.badges.now : item.when.split(",").slice(0, 2).join(",")} />
+        {label ? <Pill text={label} /> : null}
+        <View style={{ flex: 1 }} />
+        {saved ? <HeartIcon filled size={18} /> : null}
       </View>
-    </Card>
+      {/* On a photo the text needs its own dark ground. */}
+      <View style={{ padding: space.lg, gap: 3, backgroundColor: item.image ? "rgba(8,15,14,0.66)" : "transparent" }}>
+        <AppText variant="heading" numberOfLines={2} style={{ color: ink, fontSize: 24, lineHeight: 28 }}>{item.title}</AppText>
+        <AppText variant="small" numberOfLines={1} style={{ color: ink }}>{item.location_name}</AppText>
+      </View>
+    </PressableScale>
+  );
+}
+
+function Pill({ text }: { text: string }) {
+  return (
+    <View style={{ backgroundColor: "#ffffff", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 }}>
+      <AppText variant="label" maxFontSizeMultiplier={1.2} style={{ color: "#10201e", fontWeight: font.semibold }}>{text}</AppText>
+    </View>
   );
 }

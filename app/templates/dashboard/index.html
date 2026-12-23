@@ -20,8 +20,8 @@
 <div class="container-page max-w-4xl py-8">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ t("dashboard.title") }}</h1>
-      <p class="text-sm text-stone-600 dark:text-stone-400">{{ t("dashboard.hello", email=current_user.email) }}</p>
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ t("dashboard.title") }}</h1>
+      <p class="text-sm text-gray-600 dark:text-gray-400">{{ t("dashboard.hello", email=current_user.email) }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
       {% if current_user.is_admin %}
@@ -36,8 +36,8 @@
   </div>
 
   {% if not current_user.is_verified %}
-    <div class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-gold-300 bg-gold-50 p-4 dark:border-gold-700 dark:bg-gold-950/30" role="status">
-      {{ icon("mail", "size-5 shrink-0 text-gold-800 dark:text-gold-300") }}
+    <div class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-brand-300 bg-brand-50 p-4 dark:border-brand-700 dark:bg-brand-950/30" role="status">
+      {{ icon("mail", "size-5 shrink-0 text-brand-800 dark:text-brand-300") }}
       <p class="flex-1 text-sm font-medium">{{ t("dashboard.verify_banner") }}</p>
       <form method="post" action="{{ url_for('auth.resend_verification') }}">{{ form.csrf_token }}
         <button class="btn-secondary min-h-10" type="submit">{{ t("dashboard.verify_resend") }}</button>
@@ -48,16 +48,16 @@
   {% if not org %}
     <section class="card mt-6 p-6 text-center">
       <h2 class="text-xl font-bold">{{ t("dashboard.no_profile_title") }}</h2>
-      <p class="mx-auto mt-2 max-w-md text-stone-600 dark:text-stone-400">{{ t("dashboard.no_profile_text") }}</p>
+      <p class="mx-auto mt-2 max-w-md text-gray-600 dark:text-gray-400">{{ t("dashboard.no_profile_text") }}</p>
       {% if current_user.is_verified %}
         <a class="btn-primary mt-4" href="{{ url_for('dashboard.profile') }}">{{ t("dashboard.create_profile") }}</a>
       {% endif %}
     </section>
   {% else %}
     <section class="card mt-6 flex flex-wrap items-start gap-4 p-5">
-      <div class="size-14 shrink-0 overflow-hidden rounded-xl bg-stone-100 dark:bg-stone-800">
+      <div class="size-14 shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
         {% if org.logo %}<img src="{{ upload_url(org.logo, small=True) }}" alt="" class="size-full object-cover">
-        {% else %}<div class="flex size-full items-center justify-center text-xl font-extrabold" aria-hidden="true">{{ org.name[0] }}</div>{% endif %}
+        {% else %}<div class="flex size-full items-center justify-center text-xl font-bold" aria-hidden="true">{{ org.name[0] }}</div>{% endif %}
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2">
@@ -65,10 +65,10 @@
           {{ status_badge(org.status) }}
           {% if org.is_premium %}<span class="badge-premium">{{ t("badges.premium") }}</span>{% endif %}
         </div>
-        {% if org.is_pending %}<p class="mt-1 text-sm text-stone-600 dark:text-stone-400">{{ t("dashboard.org_pending_note") }}</p>{% endif %}
-        {% if org.is_rejected %}<p class="mt-1 text-sm text-stone-600 dark:text-stone-400">{{ t("dashboard.org_rejected_note") }}</p>{% endif %}
+        {% if org.is_pending %}<p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t("dashboard.org_pending_note") }}</p>{% endif %}
+        {% if org.is_rejected %}<p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t("dashboard.org_rejected_note") }}</p>{% endif %}
         {{ rejection(org) }}
-        <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
           {% if org.lat is not none %}{{ icon("pin", "inline size-4") }} {{ t("form.coords_found") }}{% elif org.address %}{{ t("form.coords_missing") }}{% endif %}
         </p>
       </div>
@@ -84,7 +84,7 @@
         {% if current_user.is_verified %}<a class="btn-primary" href="{{ url_for('dashboard.event_new') }}">+ {{ t("dashboard.new_event") }}</a>{% endif %}
       </div>
       {% if events %}
-        <ul class="divide-y divide-stone-900/[0.07] rounded-xl border border-stone-900/[0.08] bg-white dark:divide-white/[0.07] dark:border-white/[0.09] dark:bg-stone-900">
+        <ul class="divide-y divide-gray-900/[0.07] rounded-xl border border-gray-900/[0.08] bg-white dark:divide-white/[0.07] dark:border-white/[0.09] dark:bg-gray-900">
           {% for ev in events %}
             {% set over = not ev.is_recurring and (ev.end_at or ev.start_at) < now %}
             <li class="flex flex-wrap items-center gap-3 p-4 {% if over %}opacity-60{% endif %}">
@@ -95,7 +95,7 @@
                   {% if ev.is_featured %}<span class="badge-featured">{{ t("badges.featured") }}</span>{% endif %}
                   {% if over %}<span class="badge-muted">{{ t("dashboard.past") }}</span>{% endif %}
                 </div>
-                <p class="mt-0.5 text-sm text-stone-600 dark:text-stone-400">
+                <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
                   {{ ev.start_at|date_short }}, {{ ev.start_at.strftime("%H:%M") }}
                   {% if ev.is_recurring %}· {{ icon("repeat", "inline size-3.5") }} {{ t("events.weekly") if ev.recurrence == "weekly" else t("events.monthly") }}{% endif %}
                   · {{ t("dashboard.views", count=ev.view_count) }}
@@ -110,7 +110,7 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600 dark:border-stone-700 dark:text-stone-400">{{ t("dashboard.no_events") }}</p>
+        <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-600 dark:border-gray-700 dark:text-gray-400">{{ t("dashboard.no_events") }}</p>
       {% endif %}
     </section>
 
@@ -120,7 +120,7 @@
         {% if current_user.is_verified %}<a class="btn-primary" href="{{ url_for('dashboard.offer_new') }}">+ {{ t("dashboard.new_offer") }}</a>{% endif %}
       </div>
       {% if offers %}
-        <ul class="divide-y divide-stone-900/[0.07] rounded-xl border border-stone-900/[0.08] bg-white dark:divide-white/[0.07] dark:border-white/[0.09] dark:bg-stone-900">
+        <ul class="divide-y divide-gray-900/[0.07] rounded-xl border border-gray-900/[0.08] bg-white dark:divide-white/[0.07] dark:border-white/[0.09] dark:bg-gray-900">
           {% for offer in offers %}
             {% set over = offer.valid_until and offer.valid_until < now.date() %}
             <li class="flex flex-wrap items-center gap-3 p-4 {% if over %}opacity-60{% endif %}">
@@ -130,7 +130,7 @@
                   {{ status_badge(offer.status) }}
                   {% if over %}<span class="badge-muted">{{ t("dashboard.expired") }}</span>{% endif %}
                 </div>
-                <p class="mt-0.5 text-sm text-stone-600 dark:text-stone-400">
+                <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
                   {{ offer.valid_from|date_numeric }}{% if offer.valid_until %} – {{ offer.valid_until|date_numeric }}{% endif %}
                   · {{ t("dashboard.views", count=offer.view_count) }}
                 </p>
@@ -144,7 +144,7 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p class="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-600 dark:border-stone-700 dark:text-stone-400">{{ t("dashboard.no_offers") }}</p>
+        <p class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-600 dark:border-gray-700 dark:text-gray-400">{{ t("dashboard.no_offers") }}</p>
       {% endif %}
     </section>
   {% endif %}

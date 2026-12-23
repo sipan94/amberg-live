@@ -29,50 +29,28 @@ function Pulse({ children, style }: { children: React.ReactNode; style?: ViewSty
   );
 }
 
-function RowBlock() {
+function RowBlock({ first, last }: { first: boolean; last: boolean }) {
   const theme = useTheme();
   return (
-    <View style={{ flexDirection: "row", marginHorizontal: space.lg, borderRadius: radius.lg, overflow: "hidden", backgroundColor: theme.card }}>
-      <Block style={{ width: 96, height: 104, borderRadius: 0 }} />
-      <View style={{ flex: 1, padding: space.md, gap: space.sm, justifyContent: "center" }}>
-        <Block style={{ width: "45%", height: 11 }} />
-        <Block style={{ width: "85%", height: 16 }} />
-        <Block style={{ width: "60%", height: 12 }} />
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 72, marginHorizontal: space.lg, paddingHorizontal: space.lg, backgroundColor: theme.card,
+      borderTopLeftRadius: first ? radius.lg : 0, borderTopRightRadius: first ? radius.lg : 0, borderBottomLeftRadius: last ? radius.lg : 0, borderBottomRightRadius: last ? radius.lg : 0 }}>
+      <Block style={{ width: 44, height: 44, borderRadius: 13 }} />
+      <View style={{ flex: 1, gap: space.sm }}>
+        <Block style={{ width: "70%", height: 15 }} />
+        <Block style={{ width: "45%", height: 12 }} />
       </View>
+      <Block style={{ width: 38, height: 14 }} />
     </View>
   );
 }
 
 export function ListSkeleton({ rows = 6 }: { rows?: number }) {
-  return <Pulse style={{ gap: space.sm, paddingTop: space.sm }}>{Array.from({ length: rows }, (_, i) => <RowBlock key={i} />)}</Pulse>;
-}
-
-export function HomeSkeleton() {
-  const theme = useTheme();
-  return (
-    <Pulse style={{ gap: space.lg, paddingTop: space.xl }}>
-      <Block style={{ width: 90, height: 20, marginLeft: space.lg }} />
-      <RowBlock />
-      <Block style={{ width: 160, height: 20, marginLeft: space.lg }} />
-      <View style={{ flexDirection: "row", gap: space.md, paddingLeft: space.lg, overflow: "hidden" }}>
-        {[0, 1].map((i) => (
-          <View key={i} style={{ width: 270, borderRadius: radius.lg, overflow: "hidden", backgroundColor: theme.card }}>
-            <Block style={{ height: 135, borderRadius: 0 }} />
-            <View style={{ padding: space.md, gap: space.sm }}>
-              <Block style={{ width: "50%", height: 11 }} />
-              <Block style={{ width: "85%", height: 17 }} />
-            </View>
-          </View>
-        ))}
-      </View>
-    </Pulse>
-  );
+  return <Pulse style={{ paddingTop: space.sm }}>{Array.from({ length: rows }, (_, i) => <RowBlock key={i} first={i === 0} last={i === rows - 1} />)}</Pulse>;
 }
 
 export function DetailSkeleton() {
   return (
-    <Pulse style={{ gap: space.md }}>
-      <Block style={{ height: 230, borderRadius: 0 }} />
+    <Pulse style={{ gap: space.md, paddingTop: space.lg }}>
       <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
         <Block style={{ width: 80, height: 18 }} />
         <Block style={{ width: "85%", height: 28 }} />

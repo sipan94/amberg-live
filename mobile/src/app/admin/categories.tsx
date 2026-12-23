@@ -33,7 +33,7 @@ export default function CategoriesScreen() {
     setError(null);
     setFields({});
     setDraft(c ? { id: c.id, name: c.name, icon: c.icon, color: c.color, sort_order: String(c.sort_order) }
-      : { id: null, name: "", icon: q.data.icons[0], color: "#736d63", sort_order: "" });
+      : { id: null, name: "", icon: q.data.icons[0], color: "#0e7c70", sort_order: "" });
   };
 
   const save = async () => {
@@ -72,7 +72,7 @@ export default function CategoriesScreen() {
             {q.data.icons.map((i) => (
               <Pressable key={i} onPress={() => setDraft({ ...draft, icon: i })} accessibilityRole="radio" accessibilityLabel={i} accessibilityState={{ checked: draft.icon === i }}
                 style={{ width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", borderWidth: 1,
-                  borderColor: draft.icon === i ? theme.chipActiveBorder : theme.cardBorder, backgroundColor: draft.icon === i ? theme.chipActiveBg : theme.card }}>
+                  borderColor: draft.icon === i ? theme.chipActiveBorder : theme.fieldBorder, backgroundColor: draft.icon === i ? theme.chipActiveBg : theme.card }}>
                 <Icon name={categoryIcon(i)} size={19} color={draft.color} />
               </Pressable>
             ))}

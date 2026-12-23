@@ -92,7 +92,7 @@ def first_per_event(occurrences: list[Occurrence]) -> list[Occurrence]:
 
 
 def highlight_sort_key(occ: Occurrence):
-    """Ranking for the home page sections "Heute" and "Wochenende" (used with sorted()).
+    """Ranking for the highlights on the start page (used with sorted()).
 
     Python sorts tuples element by element, and False sorts before True.
     """
@@ -132,3 +132,15 @@ def last_occurrence_end(event: Event) -> datetime | None:
             return None
         return day_start(event.recurrence_until + timedelta(days=1))
     return event.end_at or event.start_at
+
+
+def group_by_day(occurrences, first: date, last: date) -> dict[date, list]:
+    """Occurrences per calendar day. Multi-day events (e.g. Christkindlmarkt) appear on every day they run."""
+    by_day: dict[date, list] = {}
+    for occ in occurrences:
+        end = (occ.end - timedelta(seconds=1)).date() if occ.end and occ.end > occ.start else occ.start.date()
+        day = max(occ.start.date(), first)
+        while day <= min(end, last):
+            by_day.setdefault(day, []).append(occ)
+            day += timedelta(days=1)
+    return by_day

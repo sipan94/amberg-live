@@ -3,16 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { EventCard } from "@/components/cards";
+import { EventGroup } from "@/components/cards";
 import { EventMap } from "@/components/EventMap";
 import { HeartButton } from "@/components/Heart";
 import { ZoomableCover } from "@/components/ImageViewer";
 import { RichText } from "@/components/RichText";
 import { DetailSkeleton } from "@/components/Skeleton";
 import { Action, InfoRow, LinkText } from "@/components/detail";
-import { AppText, Badge, Card, ErrorState } from "@/components/ui";
+import { AppText, Badge, Card, categoryIcon, ErrorState, IconTile } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { api } from "@/lib/api";
+import { tileTone } from "@/lib/color";
 import { useFavorites } from "@/lib/favorites";
 import { addToCalendar, openWeb, route, share } from "@/lib/links";
 import type { EventDetail } from "@/lib/types";
@@ -40,11 +41,11 @@ export default function EventScreen() {
           ),
         }}
       />
-      <ZoomableCover image={e.image} category={e.category} height={230} label={e.title} />
+      <ZoomableCover image={e.image} height={240} label={e.title} />
 
       <View style={{ padding: space.lg, gap: space.sm }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {e.category ? <Badge kind="neutral">{e.category.name}</Badge> : null}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
+          {e.category ? <><IconTile icon={categoryIcon(e.category.icon)} tone={tileTone(e.category.color)} size={34} /><AppText variant="small" style={{ color: theme.textSoft }}>{e.category.name}</AppText></> : null}
           {e.is_featured ? <Badge kind="tip">{t.badges.tip}</Badge> : null}
           {e.organization.is_premium ? <Badge kind="premium">{t.badges.premium}</Badge> : null}
         </View>
@@ -91,12 +92,8 @@ export default function EventScreen() {
 
       {e.more_from_organizer.length ? (
         <View style={{ gap: space.md }}>
-          <AppText variant="heading" style={{ paddingHorizontal: space.lg }}>{t.events.moreFrom(e.organization.name)}</AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md }}>
-            {e.more_from_organizer.map((o) => (
-              <EventCard key={`${o.id}-${o.start}`} item={o} width={240} onPress={() => router.push({ pathname: "/events/[slug]", params: { slug: o.slug } })} />
-            ))}
-          </ScrollView>
+          <AppText variant="heading" style={{ paddingHorizontal: space.lg + space.xs }}>{t.events.moreFrom(e.organization.name)}</AppText>
+          <EventGroup items={e.more_from_organizer} showDate />
         </View>
       ) : null}
     </ScrollView>

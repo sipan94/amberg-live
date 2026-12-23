@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "macros/icons.html" import icon %}
-{% from "macros/ui.html" import org_card, pagination with context %}
+{% from "macros/ui.html" import org_row, pagination with context %}
 
 {% block title %}{{ t("orgs.title") }} in Amberg – {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container-page py-8">
-  <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ t("orgs.title") }}</h1>
-  <p class="mt-1 text-stone-600 dark:text-stone-400">{{ t("orgs.intro") }}</p>
+<div class="container-page max-w-4xl py-8">
+  <h1 class="text-3xl font-bold sm:text-4xl">{{ t("orgs.title") }}</h1>
+  <p class="mt-1 text-gray-600 dark:text-gray-400">{{ t("orgs.intro") }}</p>
 
   <form method="get" class="mt-5 space-y-3" role="search">
     {% if typ %}<input type="hidden" name="typ" value="{{ typ }}">{% endif %}
@@ -25,12 +25,12 @@
   </div>
 
   {% if page.items %}
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {% for org in page.items %}{{ org_card(org) }}{% endfor %}
+    <div class="rows mt-6">
+      {% for org in page.items %}{{ org_row(org) }}{% endfor %}
     </div>
     {{ pagination(page) }}
   {% else %}
-    <p class="mt-8 rounded-xl border border-dashed border-stone-300 p-8 text-center text-stone-600 dark:border-stone-700 dark:text-stone-400">{{ t("orgs.no_results") }}</p>
+    <p class="empty mt-8 text-center">{{ t("orgs.no_results") }}</p>
   {% endif %}
 </div>
 {% endblock %}

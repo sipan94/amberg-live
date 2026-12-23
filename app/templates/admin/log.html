@@ -2,10 +2,10 @@
 {% from "macros/ui.html" import pagination with context %}
 
 {% block admin_content %}
-<h1 class="text-2xl font-extrabold tracking-tight">{{ t("admin.nav_log") }}</h1>
-<div class="mt-4 overflow-x-auto rounded-xl border border-stone-900/[0.08] bg-white dark:border-white/[0.09] dark:bg-stone-900">
+<h1 class="text-2xl font-bold tracking-tight">{{ t("admin.nav_log") }}</h1>
+<div class="mt-4 overflow-x-auto rounded-xl border border-gray-900/[0.08] bg-white dark:border-white/[0.09] dark:bg-gray-900">
   <table class="w-full min-w-[40rem] text-left text-sm">
-    <thead class="border-b border-stone-900/[0.08] text-stone-600 dark:border-white/[0.09] dark:text-stone-400">
+    <thead class="border-b border-gray-900/[0.08] text-gray-600 dark:border-white/[0.09] dark:text-gray-400">
       <tr>
         <th scope="col" class="p-3">{{ t("admin.col_time") }}</th>
         <th scope="col" class="p-3">{{ t("admin.col_admin") }}</th>
@@ -14,14 +14,14 @@
         <th scope="col" class="p-3">{{ t("admin.col_reason") }}</th>
       </tr>
     </thead>
-    <tbody class="divide-y divide-stone-900/[0.07] dark:divide-white/[0.07]">
+    <tbody class="divide-y divide-gray-900/[0.07] dark:divide-white/[0.07]">
       {% for entry in page.items %}
         <tr>
           <td class="whitespace-nowrap p-3 tabular-nums">{{ entry.created_at.strftime("%d.%m.%Y %H:%M") }} UTC</td>
           <td class="p-3">{{ entry.admin.email if entry.admin else t("admin.system") }}</td>
           <td class="p-3">{{ t("admin.action_" ~ entry.action) }}</td>
           <td class="p-3">{{ t("admin.type_" ~ entry.target_type) }}: {{ entry.target_label }}</td>
-          <td class="p-3 text-stone-600 dark:text-stone-400">{{ entry.reason or "" }}</td>
+          <td class="p-3 text-gray-600 dark:text-gray-400">{{ entry.reason or "" }}</td>
         </tr>
       {% endfor %}
     </tbody>

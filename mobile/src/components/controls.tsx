@@ -27,12 +27,12 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
         borderRadius: radius.pill,
         borderWidth: 1,
         backgroundColor: active ? theme.chipActiveBg : theme.chipBg,
-        borderColor: active ? theme.chipActiveBorder : theme.cardBorder,
+        borderColor: active ? theme.chipActiveBorder : theme.chipBg,
         opacity: pressed ? 0.8 : 1,
       })}
     >
       {icon}
-      <Text style={{ fontFamily: font.medium, fontSize: 14, color: theme.text }}>{label}</Text>
+      <Text style={{ fontWeight: font.medium, fontSize: 14, color: active ? theme.accentText : theme.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -61,8 +61,6 @@ export function SearchField({ value, onChangeText, placeholder, ref }: { ref?: R
         marginHorizontal: space.lg,
         paddingHorizontal: space.md,
         borderRadius: radius.md,
-        borderWidth: 1,
-        borderColor: theme.cardBorder,
         backgroundColor: theme.card,
       }}
     >
@@ -76,7 +74,7 @@ export function SearchField({ value, onChangeText, placeholder, ref }: { ref?: R
         returnKeyType="search"
         autoCorrect={false}
         accessibilityLabel={placeholder}
-        style={{ flex: 1, paddingVertical: 11, fontSize: 16, fontFamily: font.regular, color: theme.text }}
+        style={{ flex: 1, paddingVertical: 11, fontSize: 16, fontWeight: font.regular, color: theme.text }}
       />
       {value ? (
         <Pressable onPress={() => onChangeText("")} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.common.clearSearch}>
@@ -94,7 +92,7 @@ export function Segmented<T extends string>({ options, value, onChange }: {
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: "row", marginHorizontal: space.lg, padding: 3, borderRadius: radius.md, backgroundColor: theme.dark ? "#24211d" : "#eeece7" }}
+      style={{ flexDirection: "row", marginHorizontal: space.lg, padding: 3, borderRadius: radius.md, backgroundColor: theme.fill }}
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -113,11 +111,10 @@ export function Segmented<T extends string>({ options, value, onChange }: {
               alignItems: "center",
               paddingVertical: 8,
               borderRadius: radius.sm + 2,
-              backgroundColor: active ? theme.card : "transparent",
-              ...(active && !theme.dark ? { shadowColor: "#24211d", shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : {}),
+              backgroundColor: active ? theme.raised : "transparent",
             }}
           >
-            <Text style={{ fontFamily: active ? font.semibold : font.medium, fontSize: 14, color: active ? theme.text : theme.textMuted }}>
+            <Text style={{ fontWeight: active ? font.semibold : font.medium, fontSize: 14, color: active ? theme.text : theme.textMuted }}>
               {o.label}
             </Text>
           </Pressable>

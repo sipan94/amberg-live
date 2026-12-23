@@ -22,6 +22,7 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabLayout() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const pending = useAuth().user?.pending;
   return (
     <View style={{ flex: 1 }}>
@@ -31,8 +32,8 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: theme.bg },
         tabBarActiveTintColor: theme.accentText,
         tabBarInactiveTintColor: theme.textMuted,
-        tabBarStyle: { backgroundColor: theme.tabBar, borderTopColor: theme.cardBorder },
-        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },
+        tabBarStyle: { backgroundColor: theme.tabBar, borderTopColor: theme.cardBorder, height: 58 + insets.bottom, paddingTop: 4 },
+        tabBarLabelStyle: { fontWeight: font.medium, fontSize: 11, lineHeight: 15 },
       }}
     >
       {TABS.map((tab) => (
@@ -42,7 +43,7 @@ export default function TabLayout() {
           options={{
             title: tab.title,
             tabBarBadge: tab.name === "account" && pending ? pending : undefined,
-            tabBarBadgeStyle: { backgroundColor: theme.accent, color: "#1a1815", fontFamily: font.semibold, fontSize: 11 },
+            tabBarBadgeStyle: { backgroundColor: theme.accent, color: theme.onAccent, fontWeight: font.semibold, fontSize: 11 },
             tabBarIcon: ({ color, size }) => <Feather name={tab.icon} color={String(color)} size={size - 2} />,
           }}
         />
@@ -60,7 +61,7 @@ function OfflineNote() {
   const offline = useNetworkState().isConnected === false;
   if (!offline) return null;
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 56, alignItems: "center" }}>
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 66, alignItems: "center" }}>
       <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder }}>
         <Feather name="wifi-off" size={13} color={theme.textMuted} />
         <AppText variant="label" muted>{t.common.offline}</AppText>
