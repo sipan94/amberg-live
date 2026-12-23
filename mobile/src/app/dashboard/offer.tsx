@@ -1,15 +1,17 @@
 /** Create / edit / delete an offer. */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Platform, View } from "react-native";
 
-import { DateTimeField, FormError, ImageField, SmallButton, SwitchRow, TextField } from "@/components/form";
+import { DateTimeField, ImageField, SmallButton, SwitchRow, TextField } from "@/components/form";
 import { FormScreen } from "@/components/FormScreen";
 import { AppText, Button, ErrorState, Loading } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { api, ApiError } from "@/lib/api";
+import { useUnsavedGuard } from "@/lib/guard";
 import { goBack } from "@/lib/nav";
+import { toast } from "@/lib/toast";
 import { FieldErrors, PickedImage, submitForm } from "@/lib/forms";
 import type { FormOptions, MyOffer, SaveResult } from "@/lib/types";
 import { space } from "@/theme";
@@ -26,7 +28,7 @@ export default function OfferFormScreen() {
   const itemPath = asAdmin ? `/admin/offer/${id}` : `/me/offers/${id}`;
   const queryClient = useQueryClient();
   const options = useQuery({ queryKey: ["form-options"], queryFn: () => api<FormOptions>("/me/form-options"), staleTime: 60 * 60_000 });
-  const existing = useQuery({ queryKey: ["my-offer", id], queryFn: () => api<MyOffer>(itemPath), enabled: editing });
+  const existing = useQuery({ queryKey: ["my-offer", id], queryFn: () => api<MyOffer>(itemPath), enabled: editing, staleTime: 0 });
 
   const [v, setV] = useState({ title: "", description: "", valid_from: today(), valid_until: "" });
   const [rights, setRights] = useState(false);
@@ -37,17 +39,19 @@ export default function OfferFormScreen() {
   const [fields, setFields] = useState<FieldErrors>({});
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    if (loaded || !existing.data) return;
+  // Fill the form once with its starting values.
+  if (!loaded && !editing) setLoaded(true);
+  if (!loaded && existing.data && !existing.isFetching) {
     const o = existing.data;
     setV({ title: o.title, description: o.description_text, valid_from: o.valid_from, valid_until: o.valid_until ?? "" });
     setLoaded(true);
-  }, [existing.data, loaded]);
+  }
+  const release = useUnsavedGuard(JSON.stringify([v, image?.uri, removeImage]), loaded);
 
-  if (options.isPending || (editing && existing.isPending)) return <Loading />;
+  if (options.isPending || (!loaded && !existing.error)) return <Loading />;
   const failed = options.error ?? existing.error;
-  if (failed) return <ErrorState message={failed.message} onRetry={() => { void options.refetch(); void existing.refetch(); }} />;
-  const opts = options.data!;
+  if (!options.data || (failed && !loaded)) return <ErrorState error={failed} onRetry={() => { void options.refetch(); void existing.refetch(); }} />;
+  const opts = options.data;
   const set = (k: keyof typeof v) => (val: string) => setV((s) => ({ ...s, [k]: val }));
 
   const submit = async () => {
@@ -65,7 +69,8 @@ export default function OfferFormScreen() {
     }
     await queryClient.invalidateQueries({ queryKey: asAdmin ? ["admin"] : ["overview"] });
     queryClient.removeQueries({ queryKey: ["my-offer", id] });
-    Alert.alert(t.dashboard.offers, res.data.message);
+    release();
+    toast(res.data.message);
     goBack(asAdmin ? "/admin" : "/dashboard");
   };
 
@@ -73,6 +78,7 @@ export default function OfferFormScreen() {
     const go = async () => {
       try {
         await api(itemPath, { method: "DELETE" });
+        release();
         await queryClient.invalidateQueries({ queryKey: asAdmin ? ["admin"] : ["overview"] });
         goBack(asAdmin ? "/admin" : "/dashboard");
       } catch (e) {
@@ -87,9 +93,8 @@ export default function OfferFormScreen() {
   };
 
   return (
-    <FormScreen>
+    <FormScreen error={error}>
       <Stack.Screen options={{ title: editing ? t.dashboard.editOffer : t.dashboard.newOffer }} />
-      <FormError message={error} />
       <TextField label={t.fields.title} value={v.title} onChangeText={set("title")} error={fields.title} />
       <TextField label={t.fields.description} value={v.description} onChangeText={set("description")} error={fields.description} multiline />
       <View style={{ flexDirection: "row", gap: space.md }}>
@@ -100,8 +105,8 @@ export default function OfferFormScreen() {
           <DateTimeField label={t.fields.validUntil} mode="date" value={v.valid_until} onChange={set("valid_until")} error={fields.valid_until} optional placeholder={t.forms.optional} />
         </View>
       </View>
-      <ImageField label={t.fields.image} currentUrl={existing.data?.image?.small} picked={image} onPick={setImage}
-        removed={removeImage} onRemove={setRemoveImage} error={fields.image} aspect={[16, 9]} />
+      <ImageField label={t.fields.image} currentUrl={existing.data?.image?.url} picked={image} onPick={setImage}
+        removed={removeImage} onRemove={setRemoveImage} error={fields.image} />
       {!asAdmin ? <SwitchRow label={opts.rights_label} value={rights} onChange={setRights} error={fields.rights_confirmed} /> : null}
       {!asAdmin ? <AppText variant="small" muted>{opts.review_note}</AppText> : null}
       <Button title={asAdmin ? t.forms.save : t.forms.submit} onPress={submit} loading={busy} />

@@ -44,7 +44,7 @@ export default function ContentScreen() {
           ))}
         </ChipRow>
       </View>
-      {list.isPending ? <Loading /> : list.isError ? <ErrorState message={list.error.message} onRetry={() => list.refetch()} /> : (
+      {list.isPending ? <Loading /> : !list.data ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : (
         <FlatList
           data={list.data.pages.flatMap((p) => p.items)}
           keyExtractor={(i) => `${i.kind}-${i.id}`}

@@ -26,7 +26,7 @@ export default function AdminItemScreen() {
   const [premiumUntil, setPremiumUntil] = useState<string | null>(null);
 
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const item = q.data;
   const orgId = item.kind === "organization" ? item.id : item.organization.id;
   const until = premiumUntil ?? item.premium_until?.slice(0, 10) ?? "";

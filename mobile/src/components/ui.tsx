@@ -1,9 +1,12 @@
 /** Small building blocks shared by all screens. */
 import { Feather } from "@expo/vector-icons";
-import { ComponentProps, ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextProps, View, ViewStyle } from "react-native";
+import { router } from "expo-router";
+import { ComponentProps, ReactNode, useState } from "react";
+import { ActivityIndicator, Pressable, PressableProps, StyleSheet, StyleProp, Text, TextProps, View, ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { t } from "@/i18n/de";
+import { ApiError } from "@/lib/api";
 import { font, radius, space, Theme, useTheme } from "@/theme";
 
 type IconName = ComponentProps<typeof Feather>["name"];
@@ -45,20 +48,34 @@ const textStyles = StyleSheet.create({
   label: { fontFamily: font.medium, fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
 });
 
-export function Card({ children, highlight, style, onPress }: {
-  children: ReactNode; highlight?: boolean; style?: ViewStyle; onPress?: () => void;
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** Gives way slightly under the finger. Used by every card and button. */
+export function PressableScale({ style, to = 0.98, ...rest }: Omit<PressableProps, "style"> & { style?: StyleProp<ViewStyle>; to?: number }) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <AnimatedPressable
+      {...rest}
+      onPressIn={(e) => { setPressed(true); rest.onPressIn?.(e); }}
+      onPressOut={(e) => { setPressed(false); rest.onPressOut?.(e); }}
+      style={[
+        style,
+        { transform: [{ scale: pressed ? to : 1 }], transitionProperty: "transform", transitionDuration: "120ms", transitionTimingFunction: "ease-out" },
+      ]}
+    />
+  );
+}
+
+export function Card({ children, highlight, style, onPress, label }: {
+  children: ReactNode; highlight?: boolean; style?: ViewStyle; onPress?: () => void; label?: string;
 }) {
   const theme = useTheme();
   const base = [cardStyle(theme, highlight), style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [...base, pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] }]}
-    >
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={base}>
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -118,28 +135,50 @@ export function Loading() {
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+/**
+ * Full-screen problem. The picture and text follow the reason: no connection, not found, or
+ * something else – "not found" with a no-Wi-Fi icon would send people looking for the wrong cause.
+ */
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const status = error instanceof ApiError ? error.status : -1;
+  const message = error instanceof ApiError ? error.message : t.errors.generic;
+  const missing = status === 404;
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: space.xxl, gap: space.lg }}>
-      <Icon name="wifi-off" size={28} />
-      <AppText style={{ textAlign: "center" }}>{message}</AppText>
-      {onRetry ? <Button title={t.common.retry} onPress={onRetry} /> : null}
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: space.xxl, gap: space.md }}>
+      <Icon name={status === 0 ? "wifi-off" : missing ? "search" : "alert-circle"} size={30} />
+      <AppText style={{ textAlign: "center", maxWidth: 320, marginBottom: space.sm }}>{missing ? t.errors.notFound : message}</AppText>
+      {status === 401 ? <Button title={t.auth.login} onPress={() => router.push("/login")} />
+        : missing ? <Button kind="secondary" title={t.common.toStart} onPress={() => router.navigate("/")} />
+        : onRetry ? <Button title={t.common.retry} onPress={onRetry} /> : null}
     </View>
   );
 }
 
-export function Button({ title, onPress, kind = "primary", disabled, loading }: {
-  title: string; onPress: () => void; kind?: "primary" | "secondary"; disabled?: boolean; loading?: boolean;
+/** Nothing to show – says why and offers the next step. */
+export function EmptyState({ icon, text, action, onAction }: { icon: IconName; text: string; action?: string; onAction?: () => void }) {
+  const theme = useTheme();
+  return (
+    <View style={{ alignItems: "center", gap: space.md, paddingHorizontal: space.xxl, paddingVertical: space.xxl * 1.5 }}>
+      <Icon name={icon} size={28} color={theme.textMuted} />
+      <AppText muted style={{ textAlign: "center", maxWidth: 320 }}>{text}</AppText>
+      {action && onAction ? <Button kind="secondary" title={action} onPress={onAction} /> : null}
+    </View>
+  );
+}
+
+export function Button({ title, label, onPress, kind = "primary", disabled, loading }: {
+  title: string; label?: string; onPress: () => void; kind?: "primary" | "secondary"; disabled?: boolean; loading?: boolean;
 }) {
   const theme = useTheme();
   const primary = kind === "primary";
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: disabled || loading }}
-      style={({ pressed }) => ({
+      style={{
         backgroundColor: primary ? theme.accent : theme.card,
         borderColor: primary ? theme.accent : theme.cardBorder,
         borderWidth: 1,
@@ -147,16 +186,17 @@ export function Button({ title, onPress, kind = "primary", disabled, loading }: 
         paddingVertical: 12,
         paddingHorizontal: 20,
         alignItems: "center",
-        opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
-      })}
+        minHeight: 48,
+        justifyContent: "center",
+        opacity: disabled ? 0.5 : 1,
+      }}
     >
       {loading ? (
         <ActivityIndicator color={primary ? "#1a1815" : theme.text} />
       ) : (
         <Text style={{ color: primary ? "#1a1815" : theme.text, fontFamily: font.semibold, fontSize: 16 }}>{title}</Text>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -1,5 +1,8 @@
 /** Colours and type – the same palette as the website (tailwind.config.js). */
-import { useColorScheme } from "react-native";
+import { useSyncExternalStore } from "react";
+import { Appearance, Platform, useColorScheme } from "react-native";
+
+import { load, save } from "./lib/storage";
 
 export const stone = {
   50: "#f6f5f2", 100: "#eeece7", 200: "#e1ded7", 300: "#cbc6bd", 400: "#a39d92", 500: "#736d63",
@@ -27,6 +30,7 @@ const light = {
   chipActiveBg: gold[100],
   chipActiveBorder: gold[400],
   tabBar: "rgba(255,255,255,0.96)",
+  skeleton: stone[200],
   danger: "#b42318",
   success: "#2f6b3a",
 };
@@ -47,14 +51,50 @@ const dark: typeof light = {
   chipActiveBg: "rgba(227,169,43,0.15)",
   chipActiveBorder: "rgba(227,169,43,0.6)",
   tabBar: "rgba(26,24,21,0.96)",
+  skeleton: stone[800],
   danger: "#f97066",
   success: "#7bc58a",
 };
 
 export type Theme = typeof light;
 
+// ---- light / dark: follows the phone, unless the user picked one under Konto ----
+
+export type ThemeMode = "system" | "light" | "dark";
+const MODE_KEY = "theme.mode";
+let mode: ThemeMode = "system";
+const listeners = new Set<() => void>();
+
+function applyMode(next: ThemeMode) {
+  mode = next;
+  // Also switches native parts: keyboard, dialogs, date picker.
+  if (Platform.OS !== "web") Appearance.setColorScheme(next === "system" ? "unspecified" : next);
+  listeners.forEach((l) => l());
+}
+
+export function setThemeMode(next: ThemeMode) {
+  applyMode(next);
+  void save(MODE_KEY, next);
+}
+
+/** Read once at start, before the splash screen goes away. */
+export const loadThemeMode = () => load<ThemeMode>(MODE_KEY, "system").then((m) => m !== "system" && applyMode(m));
+
+export function useThemeMode(): ThemeMode {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => mode,
+    () => mode,
+  );
+}
+
 export function useTheme(): Theme {
-  return useColorScheme() === "dark" ? dark : light;
+  const system = useColorScheme();
+  const chosen = useThemeMode();
+  return (chosen === "system" ? system : chosen) === "dark" ? dark : light;
 }
 
 /** Schibsted Grotesk, bundled with the app (no font is loaded from the internet). */

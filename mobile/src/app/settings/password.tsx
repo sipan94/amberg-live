@@ -1,13 +1,13 @@
 /** Change password. The server logs out all other devices afterwards. */
 import { Stack } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
 
-import { FormError, TextField } from "@/components/form";
+import { TextField } from "@/components/form";
 import { FormScreen } from "@/components/FormScreen";
 import { AppText, Button } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { api, ApiError } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { goBack } from "@/lib/nav";
 import type { FieldErrors } from "@/lib/forms";
 
@@ -27,7 +27,7 @@ export default function ChangePasswordScreen() {
       const res = await api<{ message: string }>("/auth/change-password", {
         method: "POST", body: { current_password: current, password, password2 },
       });
-      Alert.alert(t.settings.changePassword, res.message);
+      toast(res.message);
       goBack("/account");
     } catch (e) {
       if (e instanceof ApiError) {
@@ -40,10 +40,9 @@ export default function ChangePasswordScreen() {
   };
 
   return (
-    <FormScreen>
+    <FormScreen error={error}>
       <Stack.Screen options={{ title: t.settings.changePassword }} />
       <AppText muted>{t.settings.otherDevices}</AppText>
-      <FormError message={error} />
       <TextField label={t.settings.currentPassword} value={current} onChangeText={setCurrent} error={fields.current_password}
         secureTextEntry autoComplete="current-password" textContentType="password" />
       <TextField label={t.settings.newPassword} value={password} onChangeText={setPassword} error={fields.password}

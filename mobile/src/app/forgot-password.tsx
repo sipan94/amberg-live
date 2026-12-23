@@ -2,7 +2,7 @@
 import { Stack } from "expo-router";
 import { useState } from "react";
 
-import { FormError, Notice, TextField } from "@/components/form";
+import { Notice, TextField } from "@/components/form";
 import { FormScreen } from "@/components/FormScreen";
 import { AppText, Button } from "@/components/ui";
 import { t } from "@/i18n/de";
@@ -33,12 +33,11 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <FormScreen>
+    <FormScreen error={error}>
       <Stack.Screen options={{ title: t.auth.forgotTitle }} />
       <AppText muted>{t.auth.forgotIntro}</AppText>
       {done ? <Notice message={done} /> : (
         <>
-          <FormError message={error} />
           <TextField label={t.auth.email} value={email} onChangeText={setEmail} error={fields.email}
             keyboardType="email-address" autoCapitalize="none" autoComplete="email" autoCorrect={false} returnKeyType="send" onSubmitEditing={submit} />
           <Button title={t.auth.sendLink} onPress={submit} loading={busy} />

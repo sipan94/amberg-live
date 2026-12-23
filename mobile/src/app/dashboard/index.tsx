@@ -7,6 +7,7 @@ import { RefreshControl, ScrollView, View } from "react-native";
 import { Notice } from "@/components/form";
 import { AppText, Button, Card, ErrorState, Icon, Loading, StatusBadge } from "@/components/ui";
 import { t } from "@/i18n/de";
+import { usePull } from "@/lib/query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { MyEvent, MyOffer, Overview } from "@/lib/types";
@@ -15,17 +16,18 @@ import { radius, space, useTheme } from "@/theme";
 export default function DashboardScreen() {
   const { user } = useAuth();
   const q = useQuery({ queryKey: ["overview"], queryFn: ({ signal }) => api<Overview>("/me/overview", { signal }), enabled: !!user });
+  const pull = usePull(q.refetch);
 
   if (!user) return <Redirect href="/login" />;
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const { organization: org, events, offers } = q.data;
   const verified = q.data.user.is_verified;
 
   return (
     <ScrollView
       contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl * 2 }}
-      refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}
+      refreshControl={<RefreshControl {...pull} />}
     >
       <Stack.Screen options={{ title: t.dashboard.title }} />
       {!verified ? <Notice kind="info" message={t.auth.notVerified} /> : null}
@@ -92,7 +94,7 @@ function Section({ title, action, onAction, disabled, children }: {
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
         <AppText variant="heading" style={{ flexShrink: 1 }}>{title}</AppText>
-        <Button kind="secondary" title={`+ ${action}`} onPress={onAction} disabled={disabled} />
+        <Button kind="secondary" title={`+ ${t.dashboard.add}`} label={action} onPress={onAction} disabled={disabled} />
       </View>
       {children}
     </View>

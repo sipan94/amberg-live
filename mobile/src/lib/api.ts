@@ -17,6 +17,8 @@ function devServer(): string {
 
 export const API_ROOT = (process.env.EXPO_PUBLIC_API_URL || devServer()).replace(/\/$/, "");
 const BASE = `${API_ROOT}/api/v1`;
+const TIMEOUT = 15_000;
+const UPLOAD_TIMEOUT = 90_000;
 
 /** An error from the API: German message from the server, plus per-field errors on 422. */
 export class ApiError extends Error {
@@ -35,6 +37,10 @@ let onUnauthorized: (() => void) | null = null;
 
 export function setAuthToken(token: string | null) {
   authToken = token;
+}
+
+export function getAuthToken() {
+  return authToken;
 }
 
 /** Called when the server says the token is no longer valid (password changed, blocked, expired). */
@@ -67,17 +73,38 @@ export async function api<T>(path: string, { method = "GET", body, params, signa
     payload = JSON.stringify(body);
   }
 
+  // Give up after a while: without a limit, a weak connection would load forever.
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort);
+  if (signal?.aborted) abort();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    abort();
+  }, body instanceof FormData ? UPLOAD_TIMEOUT : TIMEOUT);
+  const usedToken = authToken;
+
   let res: Response;
+  let data: any;
   try {
-    res = await fetch(`${BASE}${path}${query ? `?${query}` : ""}`, { method, headers, body: payload, signal });
+    res = await fetch(`${BASE}${path}${query ? `?${query}` : ""}`, { method, headers, body: payload, signal: controller.signal });
+    data = await res.json().catch((e) => {
+      if (controller.signal.aborted) throw e;
+      return null;
+    });
   } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
+    if (timedOut) throw new ApiError(t.errors.timeout, 0);
+    if (signal?.aborted) throw e;
     throw new ApiError(t.errors.offline, 0);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
 
-  const data = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401 && authToken) onUnauthorized?.();
+    // Only if this token is still the current one (a late answer must not end a new login).
+    if (res.status === 401 && usedToken && usedToken === authToken) onUnauthorized?.();
     throw new ApiError(data?.error || t.errors.generic, res.status, data?.fields || {}, data?.code);
   }
   return data as T;

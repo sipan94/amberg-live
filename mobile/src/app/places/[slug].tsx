@@ -7,20 +7,24 @@ import { Pressable, ScrollView, View } from "react-native";
 import { EventCard, OfferCard } from "@/components/cards";
 import { Action, InfoRow, LinkText } from "@/components/detail";
 import { EventMap } from "@/components/EventMap";
-import { AppText, Badge, Card, ErrorState, Icon, Loading } from "@/components/ui";
+import { RichText } from "@/components/RichText";
+import { DetailSkeleton } from "@/components/Skeleton";
+import { AppText, Badge, Card, ErrorState, Icon } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { api } from "@/lib/api";
 import { call, mail, openWeb, route, share } from "@/lib/links";
+import { berlinWeekday } from "@/lib/time";
 import type { Organization } from "@/lib/types";
-import { radius, space, tint, useTheme } from "@/theme";
+import { font, radius, space, tint, useTheme } from "@/theme";
 
 export default function PlaceScreen() {
   const theme = useTheme();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const q = useQuery({ queryKey: ["organization", slug], queryFn: ({ signal }) => api<Organization>(`/organizations/${slug}`, { signal }) });
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (q.isPending) return <DetailSkeleton />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const o = q.data;
+  const today = berlinWeekday();
   const club = o.type === "club";
 
   return (
@@ -53,17 +57,21 @@ export default function PlaceScreen() {
           <Action icon="share" label={t.events.share} onPress={() => share(`${o.name} – ${o.web_url}`, o.web_url)} />
         </View>
 
-        {o.description_text ? <AppText style={{ marginTop: space.md }} selectable>{o.description_text}</AppText> : null}
+        {o.description_text ? <RichText text={o.description_text} style={{ marginTop: space.md }} /> : null}
 
         {o.opening_hours.length ? (
           <Card style={{ marginTop: space.lg, padding: space.md, gap: 6 }}>
             <AppText variant="heading" style={{ fontSize: 16, marginBottom: 4 }}>{t.places.hours}</AppText>
-            {o.opening_hours.map((h) => (
-              <View key={h.day} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
-                <AppText muted>{h.label}</AppText>
-                <AppText style={{ flexShrink: 1, textAlign: "right" }}>{h.value}</AppText>
-              </View>
-            ))}
+            {o.opening_hours.map((h) => {
+              const now = h.day === today;
+              const face = now ? { fontFamily: font.semibold } : undefined;
+              return (
+                <View key={h.day} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
+                  <AppText muted={!now} style={face}>{h.label}{now ? ` (${t.places.today})` : ""}</AppText>
+                  <AppText style={[{ flexShrink: 1, textAlign: "right" }, face]}>{h.value}</AppText>
+                </View>
+              );
+            })}
           </Card>
         ) : null}
 

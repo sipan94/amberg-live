@@ -1,14 +1,16 @@
 /** Orte: local businesses and clubs (GET /organizations). */
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useScrollToTop } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SearchField, Segmented } from "@/components/controls";
-import { AppText, Badge, Card, ErrorState, Icon, Loading } from "@/components/ui";
+import { ListSkeleton } from "@/components/Skeleton";
+import { AppText, Badge, Card, EmptyState, ErrorState, Icon, Loading } from "@/components/ui";
 import { t } from "@/i18n/de";
+import { usePull } from "@/lib/query";
 import { api } from "@/lib/api";
 import type { OrgListItem, Paged } from "@/lib/types";
 import { radius, space, useTheme } from "@/theme";
@@ -33,6 +35,9 @@ export default function PlacesScreen() {
     getNextPageParam: (last) => (last.has_next ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
   });
+  const scroll = useRef<FlatList<OrgListItem>>(null);
+  useScrollToTop(scroll);
+  const pull = usePull(list.refetch);
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top + space.md }}>
@@ -48,19 +53,21 @@ export default function PlacesScreen() {
         <SearchField value={search} onChangeText={setSearch} placeholder={t.places.search} />
       </View>
       {list.isPending ? (
-        <Loading />
-      ) : list.isError ? (
-        <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
+        <ListSkeleton />
+      ) : !list.data ? (
+        <ErrorState error={list.error} onRetry={() => list.refetch()} />
       ) : (
         <FlatList
+          ref={scroll}
+          keyboardDismissMode="on-drag"
           data={list.data.pages.flatMap((p) => p.items)}
           keyExtractor={(o) => String(o.id)}
           contentContainerStyle={{ paddingBottom: space.xxl, gap: space.sm }}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<AppText muted style={{ paddingHorizontal: space.lg }}>{t.places.empty}</AppText>}
+          ListEmptyComponent={<EmptyState icon="search" text={t.places.empty} />}
           ListFooterComponent={list.isFetchingNextPage ? <Loading /> : undefined}
           onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && list.fetchNextPage()}
-          refreshControl={<RefreshControl refreshing={list.isRefetching && !list.isFetchingNextPage} onRefresh={() => void list.refetch()} />}
+          refreshControl={<RefreshControl {...pull} />}
           renderItem={({ item }) => <PlaceRow item={item} />}
         />
       )}

@@ -26,7 +26,7 @@ export default function CategoriesScreen() {
   const [busy, setBusy] = useState(false);
 
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
 
   const refresh = () => Promise.all([refreshAdmin(queryClient), queryClient.invalidateQueries({ queryKey: ["meta"] })]);
   const open = (c?: AdminCategory) => {

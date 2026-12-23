@@ -1,21 +1,25 @@
 /** Termine: list, calendar and map – one set of filters for all three (like the website). */
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { router, useLocalSearchParams, useScrollToTop } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EventCard, EventRow } from "@/components/cards";
 import { Chip, ChipRow, SearchField, Segmented } from "@/components/controls";
 import { EventMap } from "@/components/EventMap";
-import { AppText, ErrorState, Icon, Loading } from "@/components/ui";
+import { DateTimeField } from "@/components/form";
+import { ListSkeleton } from "@/components/Skeleton";
+import { AppText, EmptyState, ErrorState, Icon, Loading } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { api } from "@/lib/api";
+import { usePull } from "@/lib/query";
 import type { CalendarData, EventsPage, MapData, Meta, Occurrence } from "@/lib/types";
 import { font, radius, space, useTheme } from "@/theme";
 
 type View3 = "list" | "calendar" | "map";
-type Filters = { zeitraum: string; kategorie: string; preis: string; q: string };
+type Filters = { zeitraum: string; kategorie: string; preis: string; q: string; von: string; bis: string };
+const NO_FILTERS: Filters = { zeitraum: "alle", kategorie: "", preis: "", q: "", von: "", bis: "" };
 
 const openEvent = (slug: string) => router.push({ pathname: "/events/[slug]", params: { slug } });
 
@@ -23,7 +27,24 @@ export default function EventsScreen() {
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<View3>("list");
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Filters>({ zeitraum: "alle", kategorie: "", preis: "", q: "" });
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [datesOpen, setDatesOpen] = useState(false);
+  const searchRef = useRef<TextInputInstance>(null);
+
+  // Shortcuts on the start screen arrive as parameters; `at` tells a new tap from an old one.
+  const params = useLocalSearchParams<{ zeitraum?: string; kategorie?: string; preis?: string; suche?: string; at?: string }>();
+  const [handled, setHandled] = useState<string | undefined>();
+  if (params.at && params.at !== handled) {
+    setHandled(params.at);
+    setView("list");
+    setSearch("");
+    setDatesOpen(false);
+    setFilters({ ...NO_FILTERS, zeitraum: params.zeitraum ?? "alle", kategorie: params.kategorie ?? "", preis: params.preis ?? "" });
+  }
+  useEffect(() => {
+    if (params.at && params.suche) searchRef.current?.focus();
+  }, [params.at, params.suche]);
+
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api<Meta>("/meta"), staleTime: 60 * 60_000 });
 
   // Search waits until typing pauses, so the server isn't asked on every letter.
@@ -33,7 +54,12 @@ export default function EventsScreen() {
   }, [search]);
 
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
-  const active = filters.zeitraum !== "alle" || filters.kategorie || filters.preis || filters.q;
+  const active = filters.zeitraum !== "alle" || filters.kategorie || filters.preis || filters.q || filters.von || filters.bis;
+  const reset = () => {
+    setSearch("");
+    setDatesOpen(false);
+    setFilters(NO_FILTERS);
+  };
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top + space.md }}>
@@ -46,13 +72,21 @@ export default function EventsScreen() {
         options={[{ value: "list", label: t.events.list }, { value: "calendar", label: t.events.calendar }, { value: "map", label: t.events.map }]}
       />
       <View style={{ gap: space.sm, paddingVertical: space.md }}>
-        <SearchField value={search} onChangeText={setSearch} placeholder={t.events.search} />
+        <SearchField ref={searchRef} value={search} onChangeText={setSearch} placeholder={t.events.search} />
         {view !== "calendar" ? (
           <ChipRow>
             {(meta.data?.periods ?? []).map((p) => (
-              <Chip key={p.value} label={p.label} active={filters.zeitraum === p.value} onPress={() => set({ zeitraum: p.value })} />
+              <Chip key={p.value} label={p.label} active={!filters.von && !filters.bis && filters.zeitraum === p.value}
+                onPress={() => { setDatesOpen(false); set({ zeitraum: p.value, von: "", bis: "" }); }} />
             ))}
+            <Chip label={t.events.pickDates} icon={<Icon name="calendar" size={14} />} active={datesOpen || !!filters.von || !!filters.bis} onPress={() => setDatesOpen((o) => !o)} />
           </ChipRow>
+        ) : null}
+        {view !== "calendar" && datesOpen ? (
+          <View style={{ flexDirection: "row", gap: space.md, paddingHorizontal: space.lg }}>
+            <View style={{ flex: 1 }}><DateTimeField label={t.events.from} mode="date" value={filters.von} onChange={(von) => set({ von })} optional /></View>
+            <View style={{ flex: 1 }}><DateTimeField label={t.events.to} mode="date" value={filters.bis} onChange={(bis) => set({ bis })} optional /></View>
+          </View>
         ) : null}
         <ChipRow>
           <Chip label={t.events.allCategories} active={!filters.kategorie} onPress={() => set({ kategorie: "" })} />
@@ -63,11 +97,11 @@ export default function EventsScreen() {
             <Chip key={p.value} label={p.label} active={filters.preis === p.value} onPress={() => set({ preis: filters.preis === p.value ? "" : p.value })} />
           ))}
           {active ? (
-            <Chip label={t.events.reset} onPress={() => { setSearch(""); setFilters({ zeitraum: "alle", kategorie: "", preis: "", q: "" }); }} />
+            <Chip label={t.events.reset} onPress={reset} />
           ) : null}
         </ChipRow>
       </View>
-      {view === "list" ? <EventList filters={filters} /> : view === "calendar" ? <MonthCalendar filters={filters} /> : <MapView filters={filters} />}
+      {view === "list" ? <EventList filters={filters} onReset={active ? reset : undefined} /> : view === "calendar" ? <MonthCalendar filters={filters} /> : <MapView filters={filters} />}
     </View>
   );
 }
@@ -76,7 +110,9 @@ export default function EventsScreen() {
 
 type Row = { type: "tips"; items: Occurrence[] } | { type: "day"; key: string; label: string } | { type: "event"; key: string; item: Occurrence };
 
-function EventList({ filters }: { filters: Filters }) {
+function EventList({ filters, onReset }: { filters: Filters; onReset?: () => void }) {
+  const scroll = useRef<FlatList<Row>>(null);
+  useScrollToTop(scroll);
   const q = useInfiniteQuery({
     queryKey: ["events", filters],
     queryFn: ({ pageParam, signal }) => api<EventsPage>("/events", { params: { ...filters, seite: pageParam }, signal }),
@@ -84,6 +120,12 @@ function EventList({ filters }: { filters: Filters }) {
     getNextPageParam: (last) => (last.has_next ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
   });
+  const pull = usePull(q.refetch);
+
+  // New filters: start at the top again.
+  useEffect(() => {
+    scroll.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [filters]);
 
   const rows = useMemo<Row[]>(() => {
     if (!q.data) return [];
@@ -103,20 +145,24 @@ function EventList({ filters }: { filters: Filters }) {
     return out;
   }, [q.data]);
 
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (q.isPending) return <ListSkeleton />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const total = q.data.pages[0]?.total ?? 0;
 
   return (
     <FlatList
+      ref={scroll}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      style={{ opacity: q.isPlaceholderData ? 0.5 : 1 }}
       data={rows}
       keyExtractor={(r) => (r.type === "tips" ? "tips" : r.key)}
       contentContainerStyle={{ paddingBottom: space.xxl, gap: space.sm }}
       onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
       onEndReachedThreshold={0.6}
-      refreshControl={<RefreshControl refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()} />}
-      ListHeaderComponent={<AppText variant="small" muted style={{ paddingHorizontal: space.lg }}>{t.events.results(total)}</AppText>}
-      ListEmptyComponent={<AppText muted style={{ padding: space.lg }}>{t.events.noResults}</AppText>}
+      refreshControl={<RefreshControl {...pull} />}
+      ListHeaderComponent={!total ? undefined : <AppText variant="small" muted style={{ paddingHorizontal: space.lg }}>{t.events.results(total)}</AppText>}
+      ListEmptyComponent={<EmptyState icon="calendar" text={t.events.noResults} action={onReset ? t.events.reset : undefined} onAction={onReset} />}
       ListFooterComponent={q.isFetchingNextPage ? <Loading /> : undefined}
       renderItem={({ item: r }) => {
         if (r.type === "tips") {
@@ -158,7 +204,7 @@ function MonthCalendar({ filters }: { filters: Filters }) {
   });
 
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const c = q.data;
   const day = selected && selected.startsWith(c.month) ? selected : c.today.startsWith(c.month) ? c.today : null;
   const cells: (string | null)[] = [
@@ -242,7 +288,7 @@ function MapView({ filters }: { filters: Filters }) {
     placeholderData: keepPreviousData,
   });
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return (
     <View style={{ flex: 1, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.sm }}>
       {q.data.missing ? <AppText variant="small" muted>{t.events.mapMissing(q.data.missing)}</AppText> : null}

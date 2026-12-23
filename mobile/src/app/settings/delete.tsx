@@ -2,13 +2,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
 
-import { FormError, SwitchRow, TextField } from "@/components/form";
+import { SwitchRow, TextField } from "@/components/form";
 import { FormScreen } from "@/components/FormScreen";
 import { AppText, Button } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { api, ApiError } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth";
 import type { FieldErrors } from "@/lib/forms";
 
@@ -29,7 +29,7 @@ export default function DeleteAccountScreen() {
       const res = await api<{ message: string }>("/auth/delete-account", { method: "POST", body: { password, confirm } });
       await logout(); // the token is gone with the account; this clears it on the phone
       queryClient.clear();
-      Alert.alert(t.settings.deleteAccount, res.message);
+      toast(res.message);
       router.dismissTo("/account");
     } catch (e) {
       if (e instanceof ApiError) {
@@ -42,10 +42,9 @@ export default function DeleteAccountScreen() {
   };
 
   return (
-    <FormScreen>
+    <FormScreen error={error}>
       <Stack.Screen options={{ title: t.settings.deleteAccount }} />
       <AppText>{t.settings.deleteIntro}</AppText>
-      <FormError message={error} />
       <TextField label={t.auth.password} value={password} onChangeText={setPassword} error={fields.password}
         secureTextEntry autoComplete="current-password" textContentType="password" />
       <SwitchRow label={t.settings.deleteConfirm} value={confirm} onChange={setConfirm} error={fields.confirm} />

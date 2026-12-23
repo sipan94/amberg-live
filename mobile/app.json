@@ -16,7 +16,8 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "CFBundleDevelopmentRegion": "de"
+        "CFBundleDevelopmentRegion": "de",
+        "CADisableMinimumFrameDurationOnPhone": true
       }
     },
     "android": {

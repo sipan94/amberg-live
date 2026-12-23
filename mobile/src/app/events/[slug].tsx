@@ -3,10 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { Cover, EventCard } from "@/components/cards";
+import { EventCard } from "@/components/cards";
 import { EventMap } from "@/components/EventMap";
+import { HeartButton } from "@/components/Heart";
+import { ZoomableCover } from "@/components/ImageViewer";
+import { RichText } from "@/components/RichText";
+import { DetailSkeleton } from "@/components/Skeleton";
 import { Action, InfoRow, LinkText } from "@/components/detail";
-import { AppText, Badge, Card, ErrorState, Icon, Loading } from "@/components/ui";
+import { AppText, Badge, Card, ErrorState } from "@/components/ui";
 import { t } from "@/i18n/de";
 import { api } from "@/lib/api";
 import { useFavorites } from "@/lib/favorites";
@@ -18,9 +22,10 @@ export default function EventScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const q = useQuery({ queryKey: ["event", slug], queryFn: ({ signal }) => api<EventDetail>(`/events/${slug}`, { signal }) });
   const fav = useFavorites();
+  const theme = useTheme();
 
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (q.isPending) return <DetailSkeleton />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const e = q.data;
   const saved = fav.isFavorite(e.slug);
   const toggleFav = () => fav.toggle({ slug: e.slug, title: e.title, start: e.start, when: e.when });
@@ -31,13 +36,11 @@ export default function EventScreen() {
         options={{
           title: "",
           headerRight: () => (
-            <Pressable onPress={toggleFav} hitSlop={12} accessibilityRole="button" accessibilityLabel={saved ? t.favorites.remove : t.favorites.add}>
-              <HeartIcon filled={saved} />
-            </Pressable>
+            <HeartButton saved={saved} onPress={toggleFav} />
           ),
         }}
       />
-      <Cover image={e.image ? { url: e.image.url, small: e.image.url } : null} category={e.category} height={230} />
+      <ZoomableCover image={e.image} category={e.category} height={230} label={e.title} />
 
       <View style={{ padding: space.lg, gap: space.sm }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -46,7 +49,7 @@ export default function EventScreen() {
           {e.organization.is_premium ? <Badge kind="premium">{t.badges.premium}</Badge> : null}
         </View>
         <AppText variant="title" accessibilityRole="header">{e.title}</AppText>
-        {e.is_past ? <AppText style={{ color: "#b42318" }}>{t.events.pastNotice}</AppText> : null}
+        {e.is_past ? <AppText style={{ color: theme.danger }}>{t.events.pastNotice}</AppText> : null}
 
         <View style={{ flexDirection: "row", gap: space.sm, marginTop: space.sm }}>
           <Action icon="calendar" label={t.events.addCalendar} onPress={() => addToCalendar(e.ics_url)} />
@@ -64,7 +67,7 @@ export default function EventScreen() {
             onPress={() => router.push({ pathname: "/places/[slug]", params: { slug: e.organization.slug } })} />
         </Card>
 
-        {e.description_text ? <AppText style={{ marginTop: space.md }} selectable>{e.description_text}</AppText> : null}
+        {e.description_text ? <RichText text={e.description_text} style={{ marginTop: space.md }} /> : null}
 
         {e.next_dates.length > 1 ? (
           <View style={{ marginTop: space.lg, gap: space.sm }}>
@@ -105,8 +108,3 @@ function formatDate(iso: string) {
   return `${d}.${m}.${y}`;
 }
 
-function HeartIcon({ filled }: { filled: boolean }) {
-  const theme = useTheme();
-  // Feather has no filled heart; a gold heart marks "saved".
-  return <Icon name="heart" size={22} color={filled ? theme.accent : theme.text} />;
-}

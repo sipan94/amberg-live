@@ -51,7 +51,7 @@ export default function UsersScreen() {
         <SearchField value={search} onChangeText={setSearch} placeholder={t.admin.search} />
         {notice ? <View style={{ marginHorizontal: space.lg }}><Notice message={notice} /></View> : null}
       </View>
-      {list.isPending ? <Loading /> : list.isError ? <ErrorState message={list.error.message} onRetry={() => list.refetch()} /> : (
+      {list.isPending ? <Loading /> : !list.data ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : (
         <FlatList
           data={list.data.pages.flatMap((p) => p.items)}
           keyExtractor={(u) => String(u.id)}

@@ -45,6 +45,9 @@ src/components/       Karten, Buttons, Filter, Karte (Leaflet in WebView)
 src/lib/favorites.tsx Merkliste + Erinnerungen (nur auf dem Handy)
 src/lib/forms.ts      Formulare wie im Browser senden (multipart, Bilder)
 src/lib/api.ts        Verbindung zur API (Token, Fehler auf Deutsch)
+src/lib/query.ts      Zwischenspeicher, Offline-Daten, Aktualisierung
+src/lib/toast.ts      kurze Meldungen: toast("Gespeichert")
+src/lib/time.ts       Amberger Uhrzeiten, unabhängig von der Zeitzone des Handys
 src/lib/auth.tsx      Login-Status, Token im sicheren Speicher des Handys
 src/i18n/de.ts        alle Texte der App
 src/theme.ts          Farben, Schrift, Abstände
@@ -58,12 +61,16 @@ src/theme.ts          Farben, Schrift, Abstände
 ## Prüfen
 
 ```bash
-npm run typecheck
+npm run check     # Typen, ESLint und Logik-Tests (tests/)
 npx expo-doctor
 ```
 
 ## Hinweise
 
+- **Offline:** Öffentliche Daten (Termine, Angebote, Orte) bleiben eine Woche auf dem Handy. Konto- und
+  Admin-Daten werden nie zwischengespeichert. Neue Abfragen nur dann in `PUBLIC` (`src/lib/query.ts`)
+  aufnehmen, wenn sie wirklich öffentlich sind.
+- Fotos werden vor dem Hochladen auf höchstens 2000 px verkleinert (`src/lib/forms.ts`).
 - Karte wie auf der Website: OpenStreetMap lädt erst nach Zustimmung, Leaflet kommt vom eigenen Server.
 - Merkliste und Erinnerungen bleiben auf dem Handy (lokale Mitteilungen, kein Push-Server).
 - Die Schrift (Schibsted Grotesk) ist in die App eingebaut – es wird nichts aus dem Internet nachgeladen.

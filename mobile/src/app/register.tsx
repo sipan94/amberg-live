@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { LinkText } from "@/components/detail";
-import { FormError, Notice, SwitchRow, TextField } from "@/components/form";
+import { Notice, SwitchRow, TextField } from "@/components/form";
 import { FormScreen } from "@/components/FormScreen";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n/de";
@@ -46,7 +46,7 @@ export default function RegisterScreen() {
   };
 
   return (
-    <FormScreen>
+    <FormScreen error={error}>
       <Stack.Screen options={{ title: t.auth.registerTitle }} />
       {done ? (
         <>
@@ -55,7 +55,6 @@ export default function RegisterScreen() {
         </>
       ) : (
         <>
-          <FormError message={error} />
           <TextField label={t.auth.email} value={email} onChangeText={setEmail} error={fields.email}
             keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username" autoCorrect={false} />
           <TextField label={t.auth.password} value={password} onChangeText={setPassword} error={fields.password}

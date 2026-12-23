@@ -9,6 +9,7 @@ import { Segmented } from "@/components/controls";
 import { Notice, SmallButton } from "@/components/form";
 import { AppText, ErrorState, Loading } from "@/components/ui";
 import { t } from "@/i18n/de";
+import { usePull } from "@/lib/query";
 import { adminApi, itemLabel, refreshAdmin } from "@/lib/admin";
 import { api, ApiError } from "@/lib/api";
 import type { AdminItem, AdminKind, AdminQueue } from "@/lib/types";
@@ -25,6 +26,7 @@ export default function QueueScreen() {
     queryFn: ({ signal }) => api<AdminQueue>("/admin/queue", { params: { kind }, signal }),
     placeholderData: keepPreviousData,
   });
+  const pull = usePull(q.refetch);
 
   const run = async (fn: () => Promise<{ message?: string; note?: string | null }>) => {
     try {
@@ -41,13 +43,13 @@ export default function QueueScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ paddingVertical: space.lg, gap: space.md, paddingBottom: space.xxl * 2 }}
-      refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      refreshControl={<RefreshControl {...pull} />}>
       <Stack.Screen options={{ title: t.admin.review }} />
       <Segmented<AdminKind> value={kind} onChange={(k) => { setKind(k); setNotice(null); }}
         options={(["event", "offer", "organization"] as AdminKind[]).map((k) => ({ value: k, label: tab(k) }))} />
       {notice ? <View style={{ marginHorizontal: space.lg }}><Notice message={notice} /></View> : null}
 
-      {q.isPending ? <Loading /> : q.isError ? <ErrorState message={q.error.message} onRetry={() => q.refetch()} /> : (
+      {q.isPending ? <Loading /> : !q.data ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         q.data.items.length ? q.data.items.map((item) => (
           <View key={item.id} style={{ marginHorizontal: space.lg }}>
             <AdminItemCard item={item}>

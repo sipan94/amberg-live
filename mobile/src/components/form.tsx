@@ -3,10 +3,11 @@ import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/d
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { ReactNode, useState } from "react";
-import { Platform, Pressable, Switch, Text, TextInput, TextInputProps, View } from "react-native";
+import { Modal, Platform, Pressable, Switch, Text, TextInput, TextInputProps, View } from "react-native";
 
 import { t } from "@/i18n/de";
-import type { PickedImage } from "@/lib/forms";
+import { PickedImage, prepareImage } from "@/lib/forms";
+import { toast } from "@/lib/toast";
 import { font, radius, space, useTheme } from "@/theme";
 import { AppText, Icon } from "./ui";
 
@@ -126,7 +127,7 @@ export function DateTimeField({ label, mode, value, onChange, error, optional, p
     if (Platform.OS === "android") {
       DateTimePickerAndroid.open({ value: parse(value, mode), mode, is24Hour: true, onValueChange: (_e, d) => onChange(fmt(d)) });
     } else {
-      setIosOpen((o) => !o);
+      setIosOpen(true);
     }
   };
 
@@ -154,16 +155,28 @@ export function DateTimeField({ label, mode, value, onChange, error, optional, p
           </Pressable>
         ) : null}
       </View>
-      {Platform.OS === "ios" && iosOpen ? (
-        <DateTimePicker
-          value={parse(value, mode)}
-          mode={mode}
-          display={mode === "date" ? "inline" : "spinner"}
-          locale="de-DE"
-          themeVariant={theme.dark ? "dark" : "light"}
-          accentColor={theme.accent}
-          onValueChange={(_e, d) => onChange(fmt(d))}
-        />
+      {/* Full-width sheet: the calendar does not fit into a half-width form column. */}
+      {Platform.OS === "ios" ? (
+        <Modal visible={iosOpen} transparent animationType="slide" onRequestClose={() => setIosOpen(false)}>
+          <Pressable style={{ flex: 1 }} onPress={() => setIosOpen(false)} accessibilityRole="button" accessibilityLabel={t.common.close} />
+          <View style={{ backgroundColor: theme.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderTopWidth: 1, borderColor: theme.cardBorder, padding: space.lg, paddingBottom: space.xxl, gap: space.sm }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <AppText variant="heading">{label}</AppText>
+              <Pressable onPress={() => { onChange(fmt(parse(value, mode))); setIosOpen(false); }} hitSlop={12} accessibilityRole="button">
+                <Text style={{ fontFamily: font.semibold, fontSize: 17, color: theme.accentText }}>{t.common.done}</Text>
+              </Pressable>
+            </View>
+            <DateTimePicker
+              value={parse(value, mode)}
+              mode={mode}
+              display={mode === "date" ? "inline" : "spinner"}
+              locale="de-DE"
+              themeVariant={theme.dark ? "dark" : "light"}
+              accentColor={theme.dark ? theme.accent : theme.accentText}
+              onValueChange={(_e, d) => onChange(fmt(d))}
+            />
+          </View>
+        </Modal>
       ) : null}
     </Field>
   );
@@ -171,28 +184,35 @@ export function DateTimeField({ label, mode, value, onChange, error, optional, p
 
 // ---- images ---------------------------------------------------------------------------------
 
-export function ImageField({ label, currentUrl, picked, onPick, removed, onRemove, error, aspect }: {
+export function ImageField({ label, currentUrl, picked, onPick, removed, onRemove, error, square }: {
   label: string; currentUrl?: string | null; picked: PickedImage | null; onPick: (img: PickedImage | null) => void;
-  removed: boolean; onRemove: (v: boolean) => void; error?: string[]; aspect?: [number, number];
+  removed: boolean; onRemove: (v: boolean) => void; error?: string[]; square?: boolean;
 }) {
-  const theme = useTheme();
   const preview = picked?.uri ?? (removed ? null : currentUrl);
 
+  const [busy, setBusy] = useState(false);
   const choose = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect, quality: 0.85 });
+    // Only square logos are cropped: iOS always crops square, which would cut off event posters.
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: !!square, aspect: [1, 1], quality: 1 });
     if (res.canceled || !res.assets?.length) return;
-    const a = res.assets[0];
-    onPick({ uri: a.uri, name: a.fileName || `bild.${(a.mimeType || "image/jpeg").split("/")[1]}`, type: a.mimeType || "image/jpeg", file: a.file });
-    onRemove(false);
+    setBusy(true);
+    try {
+      onPick(await prepareImage(res.assets[0]));
+      onRemove(false);
+    } catch {
+      toast(t.errors.image, { kind: "error" });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Field label={label} error={error} hint={t.forms.imageHint}>
       {preview ? (
-        <Image source={{ uri: preview }} style={{ width: "100%", height: 170, borderRadius: radius.md }} contentFit="cover" />
+        <Image source={{ uri: preview }} style={square ? { width: 120, height: 120, borderRadius: radius.md } : { width: "100%", height: 200, borderRadius: radius.md }} contentFit={square ? "cover" : "contain"} />
       ) : null}
       <View style={{ flexDirection: "row", gap: space.sm }}>
-        <SmallButton icon="image" label={preview ? t.forms.changeImage : t.forms.chooseImage} onPress={choose} />
+        <SmallButton icon="image" label={busy ? t.common.loading : preview ? t.forms.changeImage : t.forms.chooseImage} onPress={choose} />
         {preview ? (
           <SmallButton icon="trash-2" label={t.forms.removeImage} onPress={() => { onPick(null); onRemove(!!currentUrl); }} />
         ) : null}

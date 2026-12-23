@@ -2,12 +2,30 @@
  * Builds the multipart body for the website's forms. Same format as a browser form:
  * text fields as strings, ticked boxes as "y", unticked boxes left out, images as files.
  */
+import type { ImagePickerAsset } from "expo-image-picker";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Platform } from "react-native";
 
 import { api, ApiError } from "./api";
 
 export type PickedImage = { uri: string; name: string; type: string; file?: File | null };
 export type FieldErrors = Record<string, string[]>;
+
+const MAX_SIDE = 2000;
+
+/**
+ * Shrinks a photo before the upload: phone cameras make 5–15 MB files, which are slow on mobile
+ * data and can exceed the server's limit. Also turns iPhone HEIC photos into JPEG.
+ */
+export async function prepareImage(a: ImagePickerAsset): Promise<PickedImage> {
+  const context = ImageManipulator.manipulate(a.uri);
+  if (Math.max(a.width, a.height) > MAX_SIDE) context.resize(a.width >= a.height ? { width: MAX_SIDE } : { height: MAX_SIDE });
+  const image = await context.renderAsync();
+  // PNG stays PNG: a logo with a transparent background would turn black as JPEG.
+  const png = a.mimeType === "image/png";
+  const saved = await image.saveAsync({ compress: png ? 1 : 0.85, format: png ? SaveFormat.PNG : SaveFormat.JPEG });
+  return { uri: saved.uri, name: png ? "bild.png" : "bild.jpg", type: png ? "image/png" : "image/jpeg" };
+}
 
 type Value = string | number | boolean | null | undefined;
 

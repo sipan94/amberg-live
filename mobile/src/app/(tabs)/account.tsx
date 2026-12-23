@@ -1,11 +1,12 @@
 /** Konto: Merkliste, login / business area, account settings, legal pages. */
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Segmented } from "@/components/controls";
 import { Notice } from "@/components/form";
 import { AppText, Badge, Button, Card, Icon } from "@/components/ui";
 import { t } from "@/i18n/de";
@@ -14,13 +15,13 @@ import { useAuth } from "@/lib/auth";
 import { useFavorites } from "@/lib/favorites";
 import { openWeb } from "@/lib/links";
 import type { Meta } from "@/lib/types";
-import { space, useTheme } from "@/theme";
+import { setThemeMode, space, ThemeMode, useTheme, useThemeMode } from "@/theme";
 
 export default function AccountScreen() {
   const insets = useSafeAreaInsets();
   const fav = useFavorites();
+  const mode = useThemeMode();
   const { user, logout, refresh } = useAuth();
-  const queryClient = useQueryClient();
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api<Meta>("/meta"), staleTime: 60 * 60_000 });
   const legal = meta.data?.legal;
   const [notice, setNotice] = useState<string | null>(null);
@@ -33,7 +34,6 @@ export default function AccountScreen() {
   const confirmLogout = () => {
     const go = async () => {
       await logout();
-      queryClient.removeQueries({ queryKey: ["overview"] });
     };
     if (Platform.OS === "web") return void go();
     Alert.alert(t.auth.logout, t.auth.logoutConfirm, [
@@ -99,7 +99,15 @@ export default function AccountScreen() {
       )}
 
       <View style={{ gap: space.sm }}>
-        <AppText variant="label" muted style={{ textTransform: "uppercase" }}>{t.account.legal}</AppText>
+        <AppText variant="label" muted>{t.account.appearance}</AppText>
+        <View style={{ marginHorizontal: -space.lg }}>
+          <Segmented<ThemeMode> value={mode} onChange={setThemeMode}
+            options={(["system", "light", "dark"] as ThemeMode[]).map((m) => ({ value: m, label: t.account.modes[m] }))} />
+        </View>
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <AppText variant="label" muted>{t.account.legal}</AppText>
         <Card>
           <MenuRow icon="info" label={t.account.impressum} onPress={() => legal && openWeb(legal.impressum)} />
           <MenuRow icon="shield" label={t.account.datenschutz} onPress={() => legal && openWeb(legal.datenschutz)} />

@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 
 import { AppText, Card, ErrorState, Icon, Loading } from "@/components/ui";
 import { t } from "@/i18n/de";
+import { usePull } from "@/lib/query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AdminKind, AdminOverview } from "@/lib/types";
@@ -13,16 +14,17 @@ import { space, useTheme } from "@/theme";
 export default function AdminScreen() {
   const { user } = useAuth();
   const q = useQuery({ queryKey: ["admin", "overview"], queryFn: ({ signal }) => api<AdminOverview>("/admin/overview", { signal }), enabled: !!user?.is_admin });
+  const pull = usePull(q.refetch);
 
   if (!user?.is_admin) return <Redirect href="/account" />;
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  if (!q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data;
   const pendingTotal = d.pending.event + d.pending.offer + d.pending.organization;
 
   return (
     <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl * 2 }}
-      refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      refreshControl={<RefreshControl {...pull} />}>
       <Stack.Screen options={{ title: t.admin.title }} />
 
       <Card onPress={() => router.push({ pathname: "/admin/queue", params: { kind: firstPending(d.pending) } })} highlight={pendingTotal > 0}>

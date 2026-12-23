@@ -21,7 +21,7 @@ export default function LogScreen() {
   });
 
   if (list.isPending) return <Loading />;
-  if (list.isError) return <ErrorState message={list.error.message} onRetry={() => list.refetch()} />;
+  if (!list.data) return <ErrorState error={list.error} onRetry={() => list.refetch()} />;
 
   return (
     <View style={{ flex: 1 }}>
